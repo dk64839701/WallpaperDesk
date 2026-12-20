@@ -78,6 +78,104 @@
                     <ListBox x:Name="Folders" AutomationProperties.Name="선택한 사진 폴더" />
                 </DockPanel>
             </TabItem>
+            <TabItem x:Name="DateClockTab" Header="날짜 및 시계">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Margin="24">
+                        <TextBlock Text="날짜 및 시계" Style="{StaticResource PageTitle}" />
+                        <WrapPanel Margin="0,0,0,12">
+                            <CheckBox x:Name="DateVisible" Content="날짜와 요일 표시" Margin="0,0,16,0"
+                                      Checked="WidgetOptionsChanged" Unchecked="WidgetOptionsChanged" />
+                            <CheckBox x:Name="ClockVisible" Content="시계 표시"
+                                      Checked="WidgetOptionsChanged" Unchecked="WidgetOptionsChanged" />
+                        </WrapPanel>
+                        <WrapPanel Margin="0,0,0,12">
+                            <CheckBox x:Name="Clock24Hour" Content="24시간제" Margin="0,0,16,0"
+                                      Checked="WidgetOptionsChanged" Unchecked="WidgetOptionsChanged" />
+                            <CheckBox x:Name="ClockSeconds" Content="초 표시"
+                                      Checked="WidgetOptionsChanged" Unchecked="WidgetOptionsChanged" />
+                        </WrapPanel>
+                        <Label Content="날짜 표시 형식" Target="{Binding ElementName=DateFormatBox}" />
+                        <ComboBox x:Name="DateFormatBox" Width="250" HorizontalAlignment="Left" SelectionChanged="WidgetOptionsChanged">
+                            <ComboBoxItem Content="2026년 12월 20일 일요일" />
+                            <ComboBoxItem Content="2026-12-20 일요일" />
+                            <ComboBoxItem Content="12/20 (일)" />
+                        </ComboBox>
+                        <Separator Margin="0,18,0,12" />
+                        <TextBlock Text="위젯 모양과 위치" FontSize="19" FontWeight="SemiBold" />
+                        <Label Content="설정할 위젯" Target="{Binding ElementName=WidgetTarget}" />
+                        <ComboBox x:Name="WidgetTarget" Width="200" HorizontalAlignment="Left" SelectionChanged="WidgetTargetChanged">
+                            <ComboBoxItem Content="날짜" />
+                            <ComboBoxItem Content="시계" />
+                            <ComboBoxItem Content="달력" />
+                        </ComboBox>
+                        <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                            <CheckBox x:Name="WidgetLocked" Content="위치 잠금" VerticalAlignment="Center" Margin="0,0,14,0"
+                                      Checked="WidgetStyleChanged" Unchecked="WidgetStyleChanged" />
+                            <Button Content="기본 위치로" Click="ResetWidgetPositionClick" />
+                        </StackPanel>
+                        <TextBlock x:Name="WidgetPositionHint" Margin="0,6,0,12" TextWrapping="Wrap" />
+                        <WrapPanel>
+                            <StackPanel Margin="0,0,12,8">
+                                <Label Content="글꼴" Target="{Binding ElementName=WidgetFont}" />
+                                <ComboBox x:Name="WidgetFont" Width="205" DropDownOpened="WidgetFontsOpened"
+                                          SelectionChanged="WidgetStyleChanged" />
+                            </StackPanel>
+                            <StackPanel Margin="0,0,12,8">
+                                <Label Content="글자 크기 (10~64)" Target="{Binding ElementName=WidgetFontSize}" />
+                                <TextBox x:Name="WidgetFontSize" Width="100" HorizontalAlignment="Left"
+                                         MaxLength="2" TextChanged="WidgetStyleChanged" />
+                            </StackPanel>
+                            <StackPanel Margin="0,0,12,8">
+                                <Label Content="위젯 크기 (75~175%)" Target="{Binding ElementName=WidgetScale}" />
+                                <TextBox x:Name="WidgetScale" Width="100" HorizontalAlignment="Left"
+                                         MaxLength="3" TextChanged="WidgetStyleChanged" />
+                            </StackPanel>
+                        </WrapPanel>
+                        <WrapPanel>
+                            <StackPanel Margin="0,0,12,8">
+                                <Label Content="글자 색상 (#RRGGBB)" Target="{Binding ElementName=WidgetForeground}" />
+                                <TextBox x:Name="WidgetForeground" Width="120" HorizontalAlignment="Left"
+                                         MaxLength="7" TextChanged="WidgetStyleChanged" />
+                            </StackPanel>
+                            <StackPanel Margin="0,0,12,8">
+                                <Label Content="배경 색상 (#RRGGBB)" Target="{Binding ElementName=WidgetBackground}" />
+                                <TextBox x:Name="WidgetBackground" Width="120" HorizontalAlignment="Left"
+                                         MaxLength="7" TextChanged="WidgetStyleChanged" />
+                            </StackPanel>
+                            <StackPanel Margin="0,0,12,8">
+                                <Label Content="배경 불투명도 (0~100%)" Target="{Binding ElementName=WidgetOpacity}" />
+                                <TextBox x:Name="WidgetOpacity" Width="100" HorizontalAlignment="Left"
+                                         MaxLength="3" TextChanged="WidgetStyleChanged" />
+                            </StackPanel>
+                        </WrapPanel>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+            <TabItem Header="달력">
+                <StackPanel Margin="24">
+                    <TextBlock Text="달력" Style="{StaticResource PageTitle}" />
+                    <CheckBox x:Name="CalendarVisible" Content="월간 달력 표시" Margin="0,0,0,12"
+                              Checked="WidgetOptionsChanged" Unchecked="WidgetOptionsChanged" />
+                    <Label Content="달력 시작 요일" Target="{Binding ElementName=CalendarFirstDay}" />
+                    <ComboBox x:Name="CalendarFirstDay" Width="180" HorizontalAlignment="Left"
+                              Margin="0,0,0,18" SelectionChanged="WidgetOptionsChanged">
+                        <ComboBoxItem Content="일요일" />
+                        <ComboBoxItem Content="월요일" />
+                        <ComboBoxItem Content="화요일" />
+                        <ComboBoxItem Content="수요일" />
+                        <ComboBoxItem Content="목요일" />
+                        <ComboBoxItem Content="금요일" />
+                        <ComboBoxItem Content="토요일" />
+                    </ComboBox>
+                    <TextBlock x:Name="CalendarMonthLabel" Margin="0,0,0,8" FontWeight="SemiBold" />
+                    <WrapPanel Margin="0,0,0,12">
+                        <Button Content="이전 달" Click="PreviousMonthClick" />
+                        <Button Content="이번 달" Click="CurrentMonthClick" />
+                        <Button Content="다음 달" Click="NextMonthClick" />
+                    </WrapPanel>
+                    <Button Content="달력 모양과 위치 설정" HorizontalAlignment="Left" Click="CalendarAppearanceClick" />
+                </StackPanel>
+            </TabItem>
         </TabControl>
     </DockPanel>
 </Window>

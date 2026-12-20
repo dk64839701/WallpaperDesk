@@ -1,0 +1,237 @@
+using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Interop;
+using System.Windows.Media;
+using Rect = WallpaperDesk.WidgetNative.Rect;
+using static WallpaperDesk.WidgetNative;
+
+namespace WallpaperDesk;
+
+internal sealed class WidgetWindow : Window
+{
+    private readonly Border frame = new() { CornerRadius = new CornerRadius(12), Padding = new Thickness(14, 10, 14, 10) };
+    private readonly TextBlock readout = new() { TextAlignment = TextAlignment.Center };
+    private readonly TextBlock monthTitle = new() { HorizontalAlignment = HorizontalAlignment.Center, FontWeight = FontWeights.SemiBold };
+    private readonly TextBlock[] weekdays = new TextBlock[7];
+    private readonly (Border Border, TextBlock Text)[] days = new (Border, TextBlock)[42];
+    private readonly Grid calendarGrid = new();
+    private readonly StackPanel calendarActions = new() { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center };
+    private readonly TextBlock grip = new() { Text = "⠿", Cursor = Cursors.SizeAll, HorizontalAlignment = HorizontalAlignment.Center,
+        ToolTip = "마우스로 끌어 위젯 이동", FontSize = 16 };
+    private WidgetStyle style = new();
+    private (ScreenPoint Cursor, WidgetPoint Origin)? drag;
+    private (DateOnly Today, DateOnly Month, DayOfWeek Start)? renderedCalendar;
+    private SolidColorBrush highlight = Brushes.Transparent;
+
+    internal WidgetKind Kind { get; }
+    internal nint Handle { get; private set; }
+    internal bool IsDragging => drag.HasValue;
+    internal event Action<WidgetKind, WidgetPoint>? PositionCommitted;
+    internal event Action? DisplaysChanged;
+
+    internal WidgetWindow(WidgetKind kind, Action<int> navigate)
+    {
+        Kind = kind;
+        Title = kind switch { WidgetKind.Date => "WallpaperDesk 날짜", WidgetKind.Clock => "WallpaperDesk 시계", _ => "WallpaperDesk 달력" };
+        ShowActivated = false;
+        ShowInTaskbar = false;
+        WindowStyle = WindowStyle.None;
+        ResizeMode = ResizeMode.NoResize;
+        AllowsTransparency = true;
+        Background = Brushes.Transparent;
+        SizeToContent = SizeToContent.WidthAndHeight;
+        UseLayoutRounding = true;
+        Opacity = 0;
+
+        var body = new DockPanel();
+        DockPanel.SetDock(grip, Dock.Top);
+        body.Children.Add(grip);
+        body.Children.Add(kind == WidgetKind.Calendar ? BuildCalendar(navigate) : readout);
+        frame.Child = body;
+        Content = frame;
+
+        frame.PreviewMouseLeftButtonDown += BeginDrag;
+        frame.PreviewMouseMove += MoveDrag;
+        frame.PreviewMouseLeftButtonUp += EndDrag;
+        frame.LostMouseCapture += EndDrag;
+    }
+
+    private StackPanel BuildCalendar(Action<int> navigate)
+    {
+        var panel = new StackPanel();
+        panel.Children.Add(monthTitle);
+        panel.Children.Add(calendarActions);
+        foreach (var (label, name, delta) in new[] { ("‹", "이전 달", -1), ("이번 달", "현재 달로 돌아가기", 0), ("›", "다음 달", 1) })
+        {
+            var button = new Button { Content = label, ToolTip = name, Focusable = false,
+                FontSize = 13, Padding = new Thickness(6, 1, 6, 1), Margin = new Thickness(2, 3, 2, 5) };
+            AutomationProperties.SetName(button, name);
+            button.Click += (_, _) => navigate(delta);
+            calendarActions.Children.Add(button);
+        }
+
+        for (int column = 0; column < 7; column++)
+        {
+            calendarGrid.ColumnDefinitions.Add(new ColumnDefinition());
+            var text = new TextBlock { HorizontalAlignment = HorizontalAlignment.Center, FontWeight = FontWeights.SemiBold };
+            weekdays[column] = text;
+            Grid.SetColumn(text, column);
+            calendarGrid.Children.Add(text);
+        }
+        for (int row = 0; row < 7; row++)
+            calendarGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        for (int index = 0; index < days.Length; index++)
+        {
+            var label = new TextBlock { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+            var cell = new Border { Child = label, CornerRadius = new CornerRadius(6), Margin = new Thickness(1),
+                BorderThickness = new Thickness(1), Padding = new Thickness(1, 2, 1, 2) };
+            Grid.SetRow(cell, 1 + index / 7);
+            Grid.SetColumn(cell, index % 7);
+            calendarGrid.Children.Add(cell);
+            days[index] = (cell, label);
+        }
+        panel.Children.Add(calendarGrid);
+        return panel;
+    }
+
+    internal void ApplyStyle(WidgetStyle updated)
+    {
+        style = updated;
+        var font = new FontFamily(style.Font);
+        FontFamily = font;
+        FontSize = style.FontSize;
+        WidgetStyle.TryColor(style.Foreground, out var text);
+        WidgetStyle.TryColor(style.Background, out var background);
+        Foreground = Brush(text);
+        highlight = Brush(Color.FromArgb(55, text.R, text.G, text.B));
+        background.A = (byte)Math.Round(255 * style.BackgroundOpacity / 100.0);
+        frame.Background = Brush(background);
+        frame.LayoutTransform = new ScaleTransform(style.Scale / 100.0, style.Scale / 100.0);
+        calendarGrid.MinWidth = Math.Max(224, style.FontSize * 13);
+        grip.Visibility = calendarActions.Visibility = style.Locked ? Visibility.Collapsed : Visibility.Visible;
+        renderedCalendar = null;
+        SetInteractionStyle();
+    }
+
+    private static SolidColorBrush Brush(Color color)
+    {
+        var brush = new SolidColorBrush(color);
+        brush.Freeze();
+        return brush;
+    }
+
+    internal void Render(WidgetSettings settings, DateTime now, DateOnly month)
+    {
+        if (Kind != WidgetKind.Calendar)
+        {
+            var text = Kind == WidgetKind.Date ? WidgetCalendar.FormatDate(now, settings.DateFormat)
+                : WidgetCalendar.FormatClock(now, settings.Use24Hour, settings.ShowSeconds);
+            if (readout.Text != text)
+                readout.Text = text;
+            return;
+        }
+
+        var today = DateOnly.FromDateTime(now);
+        var state = (today, month, settings.FirstDayOfWeek);
+        if (renderedCalendar == state)
+            return;
+        renderedCalendar = state;
+        monthTitle.Text = month.ToString("yyyy년 M월", WidgetCalendar.Culture);
+        var names = WidgetCalendar.Culture.DateTimeFormat.AbbreviatedDayNames;
+        for (int index = 0; index < weekdays.Length; index++)
+            weekdays[index].Text = names[((int)settings.FirstDayOfWeek + index) % 7];
+
+        var values = WidgetCalendar.Days(month, settings.FirstDayOfWeek);
+        for (int index = 0; index < days.Length; index++)
+        {
+            var (cell, label) = days[index];
+            var day = values[index];
+            var current = day == today.Day && today.Year == month.Year && today.Month == month.Month;
+            label.Text = day?.ToString(WidgetCalendar.Culture) ?? "";
+            label.FontWeight = current ? FontWeights.Bold : FontWeights.Normal;
+            cell.Background = current ? highlight : Brushes.Transparent;
+            cell.BorderBrush = current ? Foreground : Brushes.Transparent;
+            AutomationProperties.SetName(cell, current ? $"오늘 {day}일" : "");
+        }
+    }
+
+    protected override void OnSourceInitialized(EventArgs e)
+    {
+        base.OnSourceInitialized(e);
+        Handle = new WindowInteropHelper(this).Handle;
+        HwndSource.FromHwnd(Handle)?.AddHook(HandleMessage);
+        SetInteractionStyle();
+    }
+
+    private void SetInteractionStyle()
+    {
+        if (Handle == 0)
+            return;
+        var flags = (GetWindowLong(Handle, ExtendedStyle) & ~AppWindow) | NoActivate | ToolWindow;
+        SetWindowLong(Handle, ExtendedStyle, style.Locked ? flags | Transparent : flags & ~Transparent);
+    }
+
+    private nint HandleMessage(nint hwnd, int message, nint wParam, nint lParam, ref bool handled)
+    {
+        if (message == 0x0021) // WM_MOUSEACTIVATE
+        {
+            handled = true;
+            return 3; // MA_NOACTIVATE, allow mouse messages.
+        }
+        if (message is 0x007E or 0x02E0 || message == 0x001A && wParam == 47)
+            DisplaysChanged?.Invoke();
+        return 0;
+    }
+
+    internal Rect Bounds =>
+        GetWindowRect(Handle, out var bounds) ? bounds : default;
+
+    internal void Place(WidgetPoint target)
+    {
+        var point = Clamp(target, Bounds);
+        SetWindowPos(Handle, 0, point.X, point.Y, 0, 0, NoSize | NoZOrder | NoActivation | NoOwnerZOrder);
+    }
+
+    internal static WidgetPoint Clamp(WidgetPoint target, Rect bounds)
+    {
+        var requested = new Rect { Left = target.X, Top = target.Y, Right = target.X + bounds.Width, Bottom = target.Y + bounds.Height };
+        var info = new MonitorInfo { Size = System.Runtime.InteropServices.Marshal.SizeOf<MonitorInfo>() };
+        if (!GetMonitorInfo(MonitorFromRect(in requested, NearestMonitor), ref info))
+            return target;
+        var area = info.Work;
+        return new WidgetPoint(
+            Math.Clamp(target.X, area.Left, Math.Max(area.Left, area.Right - bounds.Width)),
+            Math.Clamp(target.Y, area.Top, Math.Max(area.Top, area.Bottom - bounds.Height)));
+    }
+
+    private void BeginDrag(object sender, MouseButtonEventArgs e)
+    {
+        if (style.Locked || calendarActions.IsMouseOver || !GetCursorPos(out var cursor) || !frame.CaptureMouse())
+            return;
+        var bounds = Bounds;
+        drag = (cursor, new WidgetPoint(bounds.Left, bounds.Top));
+        e.Handled = true;
+    }
+
+    private void MoveDrag(object sender, MouseEventArgs e)
+    {
+        if (drag is not { } start || !GetCursorPos(out var cursor))
+            return;
+        Place(new WidgetPoint(start.Origin.X + cursor.X - start.Cursor.X, start.Origin.Y + cursor.Y - start.Cursor.Y));
+    }
+
+    private void EndDrag(object sender, MouseEventArgs e)
+    {
+        if (drag is not { } start)
+            return;
+        drag = null;
+        if (frame.IsMouseCaptured)
+            frame.ReleaseMouseCapture();
+        var bounds = Bounds;
+        var position = new WidgetPoint(bounds.Left, bounds.Top);
+        if (position != start.Origin)
+            PositionCommitted?.Invoke(Kind, position);
+    }
+}

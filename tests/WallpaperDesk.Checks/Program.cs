@@ -7,11 +7,18 @@ using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using WallpaperDesk;
 
-internal static class Program
+internal static partial class Program
 {
     [STAThread]
     private static int Main(string[] args)
     {
+        if (args is ["--desktop-wind"])
+            return CheckDesktopWinD();
+        if (args is ["--widgets-restored", var widgetDirectory])
+        {
+            VerifyRestoredWidgets(widgetDirectory);
+            return 0;
+        }
         if (args is ["--restored", var directory])
         {
             var (settings, recovered) = new SettingsStore(directory).Load();
@@ -29,7 +36,9 @@ internal static class Program
             CheckCatalog(Path.Combine(root, "catalog"));
             CheckImages(Path.Combine(root, "images"));
             CheckWindow(Path.Combine(root, "window"), Path.Combine(root, "images"));
-            Console.WriteLine("PASS: Phase 1 checks complete.");
+            CheckWidgetCalendar();
+            CheckWidgetSettings(Path.Combine(root, "widgets"));
+            Console.WriteLine("PASS: Phase 1 and Phase 2 checks complete.");
             return 0;
         }
         finally
@@ -54,19 +63,7 @@ internal static class Program
         store.Save(expected with { IntervalValue = 12, IntervalUnit = IntervalUnit.Seconds, Order = PhotoOrder.Sequential });
         store.Save(expected);
 
-        var start = new ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false, CreateNoWindow = true };
-        if (Path.GetFileNameWithoutExtension(start.FileName).Equals("dotnet", StringComparison.OrdinalIgnoreCase))
-            start.ArgumentList.Add(typeof(Program).Assembly.Location);
-        start.ArgumentList.Add("--restored");
-        start.ArgumentList.Add(directory);
-        using var process = Process.Start(start)!;
-        if (!process.WaitForExit(10_000))
-        {
-            process.Kill();
-            process.WaitForExit();
-            throw new InvalidOperationException("Timed out during settings restart check.");
-        }
-        Require(process.ExitCode == 0, "five-minute random settings survive a new process");
+        Require(RunChild("--restored", directory) == 0, "five-minute random settings survive a new process");
 
         File.WriteAllText(Path.Combine(directory, "settings-interrupted.tmp"), "{");
         Require(store.Load().Settings.Interval == TimeSpan.FromMinutes(5), "an incomplete write does not replace saved settings");
@@ -79,6 +76,23 @@ internal static class Program
         Require(fallback.Recovered && fallback.Settings.Interval == TimeSpan.FromMinutes(5)
             && fallback.Settings.PhotoFolders.Length == 0, "two invalid files fall back to defaults");
         Console.WriteLine("PASS: settings persistence, interrupted write, backup recovery.");
+    }
+
+    private static int RunChild(string command, string directory)
+    {
+        var start = new ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false, CreateNoWindow = true };
+        if (Path.GetFileNameWithoutExtension(start.FileName).Equals("dotnet", StringComparison.OrdinalIgnoreCase))
+            start.ArgumentList.Add(typeof(Program).Assembly.Location);
+        start.ArgumentList.Add(command);
+        start.ArgumentList.Add(directory);
+        using var process = Process.Start(start)!;
+        if (!process.WaitForExit(10_000))
+        {
+            process.Kill();
+            process.WaitForExit();
+            throw new InvalidOperationException("Timed out during settings restart check.");
+        }
+        return process.ExitCode;
     }
 
     private static void CheckCatalog(string directory)

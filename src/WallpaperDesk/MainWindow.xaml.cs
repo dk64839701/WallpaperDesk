@@ -34,11 +34,13 @@ public partial class MainWindow : Window
         store = new SettingsStore(dataDirectory);
         desktop = new DesktopWallpaper(Path.Combine(dataDirectory, "image-cache"));
         this.applyWallpaper = applyWallpaper ?? desktop.Apply;
+        widgets = new DesktopWidgets(WidgetPositionCommitted);
         InitializeComponent();
         var loaded = store.Load();
         settings = loaded.Settings;
         history = new PhotoHistory(settings.LastPhoto);
         UpdateControls();
+        InitializeWidgetControls();
         timer.Tick += TimerTick;
         if (loaded.Recovered)
             Status.Text = "설정 파일을 읽을 수 없어 백업 또는 기본 설정을 불러왔습니다.";
@@ -49,6 +51,7 @@ public partial class MainWindow : Window
     {
         closing = true;
         timer.Stop();
+        widgets.Dispose();
         base.OnClosed(e);
     }
 

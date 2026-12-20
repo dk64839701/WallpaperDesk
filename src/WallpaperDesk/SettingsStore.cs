@@ -18,6 +18,7 @@ internal sealed record AppSettings
     public WallpaperPosition Position { get; init; } = WallpaperPosition.Fill;
     public bool Paused { get; init; }
     public string? LastPhoto { get; init; }
+    public WidgetSettings Widgets { get; init; } = new();
 
     [JsonIgnore]
     public TimeSpan Interval => IntervalUnit switch
@@ -69,7 +70,8 @@ internal sealed class SettingsStore(string directory)
         var settings = JsonSerializer.Deserialize<AppSettings>(stream, JsonOptions);
         if (settings?.PhotoFolders is null ||
             settings.PhotoFolders.Any(path => string.IsNullOrWhiteSpace(path) || !Path.IsPathFullyQualified(path)) ||
-            settings.IntervalValue is < 1 or > AppSettings.MaxInterval)
+            settings.IntervalValue is < 1 or > AppSettings.MaxInterval ||
+            settings.Widgets is not { IsValid: true })
         {
             throw new JsonException("Invalid WallpaperDesk settings.");
         }
