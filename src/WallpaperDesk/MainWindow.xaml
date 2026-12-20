@@ -1,0 +1,83 @@
+<Window x:Class="WallpaperDesk.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="WallpaperDesk" Width="850" Height="535" MinWidth="670" MinHeight="430"
+        WindowStartupLocation="CenterScreen">
+    <Window.Resources>
+        <Style TargetType="TabItem">
+            <Setter Property="MinWidth" Value="130" />
+            <Setter Property="Padding" Value="14,10" />
+        </Style>
+        <Style TargetType="Button">
+            <Setter Property="Padding" Value="12,6" />
+            <Setter Property="Margin" Value="0,0,8,0" />
+        </Style>
+        <Style x:Key="PageTitle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="26" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Margin" Value="0,0,0,18" />
+        </Style>
+    </Window.Resources>
+    <DockPanel Margin="18">
+        <TextBlock x:Name="Status" DockPanel.Dock="Bottom" Margin="0,12,0,0"
+                   TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+        <TabControl TabStripPlacement="Left">
+            <TabItem Header="홈">
+                <StackPanel Margin="24">
+                    <TextBlock Text="홈" Style="{StaticResource PageTitle}" />
+                    <TextBlock x:Name="CurrentPhoto" TextWrapping="Wrap" Margin="0,0,0,16" />
+                    <WrapPanel>
+                        <Button x:Name="PreviousButton" Content="이전" Click="PreviousClick" />
+                        <Button x:Name="NextButton" Content="다음" Click="NextClick" />
+                        <Button x:Name="PauseButton" Content="일시 중지" Click="PauseClick" />
+                        <Button x:Name="LocationButton" Content="파일 위치 열기" Click="LocationClick" />
+                    </WrapPanel>
+                </StackPanel>
+            </TabItem>
+            <TabItem Header="배경화면">
+                <StackPanel Margin="24">
+                    <TextBlock Text="배경화면" Style="{StaticResource PageTitle}" />
+                    <Label Content="자동 변경 간격" Target="{Binding ElementName=IntervalValue}" />
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
+                        <TextBox x:Name="IntervalValue" Width="90" MaxLength="3" TextChanged="IntervalChanged" />
+                        <ComboBox x:Name="IntervalUnitBox" Width="110" Margin="8,0,0,0"
+                                  AutomationProperties.Name="간격 단위" SelectionChanged="IntervalChanged">
+                            <ComboBoxItem Content="초" />
+                            <ComboBoxItem Content="분" />
+                            <ComboBoxItem Content="시간" />
+                        </ComboBox>
+                    </StackPanel>
+                    <Label Content="변경 순서" Target="{Binding ElementName=OrderBox}" />
+                    <ComboBox x:Name="OrderBox" Width="210" HorizontalAlignment="Left"
+                              Margin="0,0,0,16" SelectionChanged="OrderChanged">
+                        <ComboBoxItem Content="무작위" />
+                        <ComboBoxItem Content="순차" />
+                    </ComboBox>
+                    <Label Content="표시 방식" Target="{Binding ElementName=PositionBox}" />
+                    <ComboBox x:Name="PositionBox" Width="210" HorizontalAlignment="Left"
+                              SelectionChanged="PositionChanged">
+                        <ComboBoxItem Content="가운데" />
+                        <ComboBoxItem Content="타일" />
+                        <ComboBoxItem Content="늘이기" />
+                        <ComboBoxItem Content="맞춤" />
+                        <ComboBoxItem Content="채우기" />
+                        <ComboBoxItem Content="여러 화면에 걸치기" />
+                    </ComboBox>
+                </StackPanel>
+            </TabItem>
+            <TabItem Header="사진 폴더">
+                <DockPanel Margin="24">
+                    <TextBlock DockPanel.Dock="Top" Text="사진 폴더" Style="{StaticResource PageTitle}" />
+                    <CheckBox x:Name="Subfolders" DockPanel.Dock="Top" Content="하위 폴더 포함"
+                              Margin="0,0,0,12" Checked="SubfoldersChanged" Unchecked="SubfoldersChanged" />
+                    <WrapPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+                        <Button Content="폴더 추가" Click="AddFolderClick" />
+                        <Button Content="폴더 변경" Click="ReplaceFolderClick" />
+                        <Button Content="폴더 제거" Click="RemoveFolderClick" />
+                    </WrapPanel>
+                    <ListBox x:Name="Folders" AutomationProperties.Name="선택한 사진 폴더" />
+                </DockPanel>
+            </TabItem>
+        </TabControl>
+    </DockPanel>
+</Window>
