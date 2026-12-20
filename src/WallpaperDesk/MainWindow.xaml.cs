@@ -37,7 +37,7 @@ public partial class MainWindow : Window
         widgets = new DesktopWidgets(WidgetPositionCommitted);
         InitializeComponent();
         var loaded = store.Load();
-        settings = loaded.Settings;
+        settings = loaded.Settings with { Widgets = loaded.Settings.Widgets.EnsureFrame() };
         history = new PhotoHistory(settings.LastPhoto);
         UpdateControls();
         InitializeWidgetControls();

@@ -1,4 +1,3 @@
-using System.Runtime.InteropServices;
 using System.Windows.Threading;
 using static WallpaperDesk.WidgetNative;
 
@@ -6,12 +5,13 @@ namespace WallpaperDesk;
 
 internal sealed class DesktopWidgets : IDisposable
 {
-    private readonly Dictionary<WidgetKind, WidgetWindow> windows = [];
+    private readonly Dictionary<(string Display, WidgetPanel Panel), WidgetWindow> windows = [];
     private readonly WidgetCalendar calendar = new();
     private readonly DispatcherTimer clock = new(DispatcherPriority.Background);
     private readonly DispatcherTimer shellSettle = new(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(140) };
+    private readonly DispatcherTimer displaySettle = new(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(180) };
     private readonly Dispatcher dispatcher = Dispatcher.CurrentDispatcher;
-    private readonly Action<WidgetKind, WidgetPoint> savePosition;
+    private readonly Action<WidgetPanel, string, WidgetLocation> savePosition;
     private readonly WinEvent foregroundChanged;
     private WidgetSettings settings = new();
     private DateOnly? renderedMonth;
@@ -19,7 +19,10 @@ internal sealed class DesktopWidgets : IDisposable
     private bool layoutQueued;
     private bool disposed;
 
-    internal DesktopWidgets(Action<WidgetKind, WidgetPoint> savePosition)
+    internal IReadOnlyList<WidgetDisplay> Displays { get; private set; } = [];
+    internal event Action? DisplaysChanged;
+
+    internal DesktopWidgets(Action<WidgetPanel, string, WidgetLocation> savePosition)
     {
         this.savePosition = savePosition;
         foregroundChanged = ForegroundChanged;
@@ -29,35 +32,65 @@ internal sealed class DesktopWidgets : IDisposable
             shellSettle.Stop();
             PlaceAtDesktop();
         };
+        displaySettle.Tick += (_, _) => RefreshDisplays();
+    }
+
+    internal void QueueTopology()
+    {
+        if (disposed)
+            return;
+        displaySettle.Stop();
+        displaySettle.Start();
+    }
+
+    internal void RefreshDisplays()
+    {
+        displaySettle.Stop();
+        var connected = WidgetDisplays.Connected();
+        if (!Displays.SequenceEqual(connected))
+        {
+            Displays = connected;
+            DisplaysChanged?.Invoke();
+        }
+        Apply(settings);
     }
 
     internal void Apply(WidgetSettings updated)
     {
         var previous = settings;
         settings = updated;
-        foreach (var kind in Enum.GetValues<WidgetKind>())
+        var activeDisplays = Displays.Select(display => display.Id).ToHashSet(StringComparer.Ordinal);
+        foreach (var (key, window) in windows.ToArray())
         {
-            if (windows.TryGetValue(kind, out var existing))
+            if (activeDisplays.Contains(key.Display) && updated.IsVisible(key.Panel))
+                continue;
+            windows.Remove(key);
+            Close(window);
+        }
+        foreach (var display in Displays)
+        {
+            foreach (var panel in Enum.GetValues<WidgetPanel>())
             {
-                if (!updated.IsVisible(kind))
+                if (!updated.IsVisible(panel))
+                    continue;
+                var key = (display.Id, panel);
+                if (windows.TryGetValue(key, out var window))
                 {
-                    windows.Remove(kind);
-                    existing.Close();
+                    window.Display = display;
+                    if (AppearanceChanged(previous, updated, panel))
+                        window.ApplyAppearance(updated);
+                    continue;
                 }
-                else if (previous.Style(kind) != updated.Style(kind))
-                    existing.ApplyStyle(updated.Style(kind));
-                continue;
+                window = new WidgetWindow(panel, display, Navigate);
+                window.ApplyAppearance(updated);
+                window.PositionCommitted += savePosition;
+                window.DisplayDpiChanged += QueueLayout;
+                window.SizeChanged += (_, _) => QueueLayout();
+                var now = DateTime.Now;
+                window.Render(updated, now, calendar.DisplayedMonth(DateOnly.FromDateTime(now)));
+                windows.Add(key, window);
+                window.Show();
             }
-
-            if (!updated.IsVisible(kind))
-                continue;
-            var window = new WidgetWindow(kind, Navigate);
-            window.ApplyStyle(updated.Style(kind));
-            window.PositionCommitted += savePosition;
-            window.DisplaysChanged += QueueLayout;
-            window.SizeChanged += (_, _) => QueueLayout();
-            windows.Add(kind, window);
-            window.Show();
         }
 
         if (windows.Count == 0)
@@ -73,6 +106,11 @@ internal sealed class DesktopWidgets : IDisposable
         RefreshClock();
         Reflow();
     }
+
+    private static bool AppearanceChanged(WidgetSettings previous, WidgetSettings updated, WidgetPanel panel) =>
+        panel == WidgetPanel.Calendar ? previous.Calendar != updated.Calendar
+            : previous.Date != updated.Date || previous.Clock != updated.Clock || previous.ShowClock != updated.ShowClock
+                || previous.ShowDate != updated.ShowDate || previous.Frame(panel) != updated.Frame(panel);
 
     internal string MonthLabel => calendar.DisplayedMonth(DateOnly.FromDateTime(DateTime.Now))
         .ToString("yyyy년 M월", WidgetCalendar.Culture);
@@ -138,21 +176,27 @@ internal sealed class DesktopWidgets : IDisposable
 
     private void Reflow()
     {
-        var monitor = new MonitorInfo { Size = Marshal.SizeOf<MonitorInfo>() };
-        var origin = new Rect();
-        var hasWorkArea = GetMonitorInfo(MonitorFromRect(in origin, NearestMonitor), ref monitor);
-        int y = hasWorkArea ? monitor.Work.Top + 24 : 24;
-        foreach (var kind in Enum.GetValues<WidgetKind>())
+        foreach (var display in Displays)
         {
-            if (!windows.TryGetValue(kind, out var window) || window.IsDragging)
-                continue;
-            window.UpdateLayout();
-            var saved = settings.Style(kind).Position;
-            var bounds = window.Bounds;
-            int x = hasWorkArea ? monitor.Work.Right - bounds.Width - 24 : 24;
-            window.Place(saved ?? new WidgetPoint(x, y));
-            if (saved is null)
-                y += bounds.Height + 10;
+            int dateClockHeight = 0;
+            foreach (var panel in Enum.GetValues<WidgetPanel>())
+            {
+                if (!windows.TryGetValue((display.Id, panel), out var window))
+                    continue;
+                if (!window.IsDragging)
+                    window.FitToDisplay();
+                var bounds = window.Bounds;
+                int margin = (int)Math.Round(24 * window.PixelsPerDip);
+                var work = display.WorkArea;
+                int y = work.Top + margin;
+                if (panel == WidgetPanel.Calendar && dateClockHeight > 0)
+                    y += dateClockHeight + (int)Math.Round(10 * window.PixelsPerDip);
+                if (!window.IsDragging)
+                    window.Place(settings.Location(panel, display.Id)?.ToScreen(work)
+                        ?? new WidgetPoint(work.Right - bounds.Width - margin, y));
+                if (panel == WidgetPanel.DateClock)
+                    dateClockHeight = bounds.Height;
+            }
         }
         PlaceAtDesktop();
         foreach (var window in windows.Values)
@@ -226,9 +270,17 @@ internal sealed class DesktopWidgets : IDisposable
     {
         disposed = true;
         clock.Stop();
+        displaySettle.Stop();
         ReleaseShellHook();
         foreach (var window in windows.Values)
-            window.Close();
+            Close(window);
         windows.Clear();
+    }
+
+    private void Close(WidgetWindow window)
+    {
+        window.PositionCommitted -= savePosition;
+        window.DisplayDpiChanged -= QueueLayout;
+        window.Close();
     }
 }

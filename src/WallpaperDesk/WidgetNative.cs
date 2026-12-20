@@ -16,7 +16,6 @@ internal static partial class WidgetNative
     internal const uint NoActivation = 0x10;
     internal const uint NoOwnerZOrder = 0x200;
     internal const uint PreviousWindow = 3;
-    internal const uint NearestMonitor = 2;
     internal const uint ForegroundEvent = 3;
     internal const uint SkipOwnProcess = 2;
     internal const int ShowWithoutActivation = 4;
@@ -27,6 +26,7 @@ internal static partial class WidgetNative
         internal int Left, Top, Right, Bottom;
         internal readonly int Width => Right - Left;
         internal readonly int Height => Bottom - Top;
+        internal readonly bool Contains(int x, int y) => x >= Left && x < Right && y >= Top && y < Bottom;
     }
 
     [StructLayout(LayoutKind.Sequential)]
@@ -35,13 +35,34 @@ internal static partial class WidgetNative
         internal int X, Y;
     }
 
-    [StructLayout(LayoutKind.Sequential)]
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
     internal struct MonitorInfo
     {
         internal int Size;
         internal Rect Bounds, Work;
         internal uint Flags;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)]
+        internal string Device;
     }
+
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    internal struct DisplayDevice
+    {
+        internal int Size;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)]
+        internal string DeviceName;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)]
+        internal string Name;
+        internal uint State;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)]
+        internal string Id;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)]
+        internal string Key;
+    }
+
+    [UnmanagedFunctionPointer(CallingConvention.Winapi)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal delegate bool MonitorCallback(nint monitor, nint dc, nint rect, nint data);
 
     [UnmanagedFunctionPointer(CallingConvention.Winapi)]
     internal delegate void WinEvent(nint hook, uint eventType, nint window, int objectId, int childId, uint thread, uint time);
@@ -64,12 +85,24 @@ internal static partial class WidgetNative
     [return: MarshalAs(UnmanagedType.Bool)]
     internal static partial bool GetCursorPos(out ScreenPoint point);
 
-    [LibraryImport("user32.dll")]
-    internal static partial nint MonitorFromRect(in Rect rect, uint flags);
-
-    [LibraryImport("user32.dll", EntryPoint = "GetMonitorInfoW")]
+    [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
-    internal static partial bool GetMonitorInfo(nint monitor, ref MonitorInfo info);
+    internal static extern bool EnumDisplayMonitors(nint dc, nint clip, MonitorCallback callback, nint data);
+
+    [DllImport("user32.dll", EntryPoint = "GetMonitorInfoW", CharSet = CharSet.Unicode, ExactSpelling = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static extern bool GetMonitorInfo(nint monitor, ref MonitorInfo info);
+
+    [DllImport("user32.dll", EntryPoint = "EnumDisplayDevicesW", CharSet = CharSet.Unicode, ExactSpelling = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static extern bool EnumDisplayDevices(string device, uint index, ref DisplayDevice display, uint flags);
+
+    [LibraryImport("user32.dll")]
+    internal static partial uint GetDpiForWindow(nint window);
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static partial bool SetProcessDpiAwarenessContext(nint context);
 
     [LibraryImport("user32.dll")]
     internal static partial nint GetWindow(nint window, uint relation);

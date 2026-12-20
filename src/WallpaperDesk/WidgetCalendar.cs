@@ -34,6 +34,7 @@ internal sealed class WidgetCalendar
     {
         WidgetDateFormat.Iso => "yyyy-MM-dd dddd",
         WidgetDateFormat.Short => "M/d (ddd)",
+        WidgetDateFormat.IsoWeekday => "yyyy-MM-dd (ddd)",
         _ => "yyyy년 M월 d일 dddd"
     }, Culture);
 

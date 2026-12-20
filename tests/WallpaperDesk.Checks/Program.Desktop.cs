@@ -3,6 +3,8 @@ using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Interop;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using WallpaperDesk;
 using static WallpaperDesk.WidgetNative;
 
@@ -31,22 +33,42 @@ internal static partial class Program
 
     private static int CheckDesktopWinD(SettingsStore store, string directory)
     {
-        var options = new WidgetSettings { ShowDate = true, ShowClock = true, ShowCalendar = true };
-        store.Save(new AppSettings
+        var displays = WidgetDisplays.Connected();
+        Require(displays.Length > 0, "Windows reported at least one active monitor");
+        var primary = displays[0];
+        var options = new WidgetSettings
         {
-            Paused = true,
-            Widgets = options with
-            {
-                Date = options.Date with { Position = new WidgetPoint(100, 90), Locked = false },
-                Clock = options.Clock with { Position = new WidgetPoint(100, 175), Locked = false },
-                Calendar = options.Calendar with { Position = new WidgetPoint(350, 125), Locked = false }
-            }
-        });
-        var application = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
-        var cover = new MainWindow(directory)
+            ShowDate = true, ShowClock = true, ShowCalendar = true, DateFormat = WidgetDateFormat.IsoWeekday,
+            DateClockFrame = new WidgetFrame(100, "#171A22", 82, false),
+            Calendar = new WidgetStyle { FontSize = 16, Locked = false }
+        };
+        foreach (var display in displays)
+        {
+            options = options.WithLocation(WidgetPanel.DateClock, display.Id, new WidgetLocation(0.08, 0.12))
+                .WithLocation(WidgetPanel.Calendar, display.Id, new WidgetLocation(0.54, 0.20));
+        }
+        var photo = Path.Combine(directory, "sample.png");
+        Directory.CreateDirectory(directory);
+        using (var file = File.Create(photo))
+        {
+            var encoder = new PngBitmapEncoder();
+            encoder.Frames.Add(BitmapFrame.Create(BitmapSource.Create(1, 1, 96, 96, PixelFormats.Bgr24, null,
+                new byte[] { 24, 42, 64 }, 3)));
+            encoder.Save(file);
+        }
+        store.Save(new AppSettings { Paused = true, PhotoFolders = [directory], Widgets = options });
+        var application = new Application
+        {
+            ShutdownMode = ShutdownMode.OnExplicitShutdown,
+#pragma warning disable WPF0001 // The app also uses WPF's Fluent theme.
+            ThemeMode = ThemeMode.Dark
+#pragma warning restore WPF0001
+        };
+        bool wallpaperApplied = false;
+        var cover = new MainWindow(directory, (prepared, _) => wallpaperApplied = prepared.Path == photo)
         {
             Title = "WallpaperDesk Phase 2 검수", WindowStartupLocation = WindowStartupLocation.Manual,
-            Left = 0, Top = 0, Width = 760, Height = 600
+            Left = 0, Top = 0, WindowState = WindowState.Maximized
         };
         bool showDesktopSent = false;
         nint coverHandle = 0;
@@ -62,12 +84,16 @@ internal static partial class Program
                 return 2;
             }
 
-            WaitFor(() => application.Windows.OfType<WidgetWindow>().Count() == 3, TimeSpan.FromSeconds(3));
+            WaitFor(() => application.Windows.OfType<WidgetWindow>().Count() == 2 * displays.Length, TimeSpan.FromSeconds(3));
             var windows = application.Windows.OfType<WidgetWindow>().ToArray();
-            Require(windows.Length == 3, "three real widget HWNDs");
-            WaitFor(() => windows.All(window => HitAtCenter(window) == coverHandle), TimeSpan.FromSeconds(3));
-            Require(windows.All(window => HitAtCenter(window) == coverHandle) && GetForegroundWindow() == coverHandle,
-                "the regular foreground window covers all widgets");
+            Require(windows.Length == 2 * displays.Length && displays.All(display =>
+                windows.Count(window => window.Display.Id == display.Id) == 2), "two real widget HWNDs on every detected monitor");
+            var primaryWindows = windows.Where(window => window.Display.Id == primary.Id).ToArray();
+            WaitFor(() => primaryWindows.All(window => HitAtCenter(window) == coverHandle), TimeSpan.FromSeconds(3));
+            Require(primaryWindows.All(window => HitAtCenter(window) == coverHandle) && GetForegroundWindow() == coverHandle,
+                "the regular application covers the primary monitor widgets");
+            Require(windows.All(IsOnItsMonitor), "all widget windows fit their own work areas");
+            CheckDarkReadability(cover);
 
             SendWinD();
             showDesktopSent = true;
@@ -77,25 +103,52 @@ internal static partial class Program
             Require(GetForegroundWindow() != coverHandle && windows.All(window => HitAtCenter(window) == window.Handle),
                 "Win+D reveals each widget on the real desktop");
 
-            var date = windows.Single(window => window.Kind == WidgetKind.Date);
-            var target = DragDate(date);
-            Require(store.Load().Settings.Widgets.Date.Position == target, "desktop drag saves the resulting window position");
+            foreach (var widget in windows)
+            {
+                var unaffected = windows.Where(window => window != widget).ToDictionary(window => window, window => window.Bounds);
+                var target = DragWidget(widget);
+                var saved = store.Load().Settings.Widgets;
+                Require(saved.Location(widget.Panel, widget.Display.Id)?.ToScreen(widget.Display.WorkArea) == target,
+                    "drag saves the resulting position under the correct monitor and widget");
+                Require(unaffected.All(entry => entry.Key.Bounds.Equals(entry.Value)),
+                    "a drag leaves the calendar or combined widget and the other monitors in place");
+            }
             Control<ComboBox>(cover, "WidgetTarget").SelectedIndex = (int)WidgetKind.Clock;
             Control<CheckBox>(cover, "WidgetLocked").IsChecked = true;
-            var clock = windows.Single(window => window.Kind == WidgetKind.Clock);
-            Require((GetWindowLong(clock.Handle, ExtendedStyle) & Transparent) != 0 && HitAtCenter(clock) != clock.Handle,
-                "the locked clock is excluded from desktop hit-testing");
+            Require(windows.Where(window => window.Panel == WidgetPanel.DateClock).All(window =>
+                (GetWindowLong(window.Handle, ExtendedStyle) & Transparent) != 0 && HitAtCenter(window) != window.Handle),
+                "the locked combined widget passes clicks on every monitor");
 
             // Let Explorer settle its Show Desktop transition before sending a second chord.
             WaitFor(() => false, TimeSpan.FromMilliseconds(450));
             SendWinD();
             showDesktopSent = false;
-            WaitFor(() => !IsIconic(coverHandle) && windows.All(window => HitAtCenter(window) == coverHandle),
+            WaitFor(() => !IsIconic(coverHandle) && primaryWindows.All(window => HitAtCenter(window) == coverHandle),
                 TimeSpan.FromSeconds(4));
             ReportDesktopState("after second Win+D", coverHandle, windows);
-            Require(!IsIconic(coverHandle) && windows.All(window => HitAtCenter(window) == coverHandle),
-                "second Win+D restores the application above the widgets");
-            Console.WriteLine("PASS: actual Win+D reveals all widgets, drag saves a position, lock passes clicks, and second Win+D restores the application.");
+            Require(!IsIconic(coverHandle) && primaryWindows.All(window => HitAtCenter(window) == coverHandle),
+                "second Win+D restores the application above the primary widgets");
+            var beforeHide = windows.ToDictionary(window => (window.Display.Id, window.Panel), window => window.Bounds);
+            Control<CheckBox>(cover, "DateVisible").IsChecked = false;
+            Control<CheckBox>(cover, "ClockVisible").IsChecked = false;
+            Require(application.Windows.OfType<WidgetWindow>().All(window => window.Panel == WidgetPanel.Calendar),
+                "only the independent calendar stays visible");
+            Control<CheckBox>(cover, "DateVisible").IsChecked = true;
+            Control<CheckBox>(cover, "ClockVisible").IsChecked = true;
+            WaitFor(() => application.Windows.OfType<WidgetWindow>().Count() == beforeHide.Count
+                && application.Windows.OfType<WidgetWindow>().All(window => window.Bounds.Equals(beforeHide[(window.Display.Id, window.Panel)])),
+                TimeSpan.FromSeconds(2));
+            Require(application.Windows.OfType<WidgetWindow>().Count() == beforeHide.Count
+                && application.Windows.OfType<WidgetWindow>().All(window => window.Bounds.Equals(beforeHide[(window.Display.Id, window.Panel)])),
+                "hiding both readouts and showing them again restores their positions");
+            var afterDragging = store.Load().Settings.Widgets;
+            cover.Dispatcher.BeginInvoke(() => Control<Button>(cover, "NextButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent)));
+            WaitFor(() => wallpaperApplied, TimeSpan.FromSeconds(3));
+            Require(wallpaperApplied && store.Load().Settings.LastPhoto == photo
+                && store.Load().Settings.Widgets.Positions.SequenceEqual(afterDragging.Positions),
+                "changing wallpaper records its source without changing any widget location");
+            VerifySelectiveReset(cover, store, displays);
+            Console.WriteLine($"PASS: actual Win+D, drag and hide/show position restore, click-through and dark theme on {displays.Length} detected monitor(s).");
             return 0;
         }
         finally
@@ -109,26 +162,65 @@ internal static partial class Program
         }
     }
 
-    private static WidgetPoint DragDate(WidgetWindow date)
+    private static bool IsOnItsMonitor(WidgetWindow window)
+    {
+        var work = window.Display.WorkArea;
+        var bounds = window.Bounds;
+        return bounds.Left >= work.Left && bounds.Top >= work.Top && bounds.Right <= work.Right && bounds.Bottom <= work.Bottom;
+    }
+
+    private static void CheckDarkReadability(MainWindow cover)
+    {
+        var tabs = Descendants<TabItem>(cover).ToArray();
+        var background = ((SolidColorBrush)cover.Background).Color;
+        Require(background.R < 80 && background.G < 80 && background.B < 80, "Fluent dark background is active");
+        foreach (var tab in tabs)
+        {
+            tab.IsSelected = true;
+            cover.UpdateLayout();
+            var visibleText = Descendants<TextBlock>(tab)
+                .Where(block => block.IsVisible && !string.IsNullOrWhiteSpace(block.Text)).ToArray();
+            Require(visibleText.Length > 0 && visibleText.All(block => block.Foreground is SolidColorBrush brush && brush.Color.R > 170),
+                $"dark-theme titles and hints use a light foreground on {tab.Header}");
+        }
+        Require(tabs.Length == 5 && tabs.All(tab => tab.Foreground is SolidColorBrush brush && brush.Color.R > 170),
+            "left navigation uses the same readable dark foreground");
+    }
+
+    private static void VerifySelectiveReset(MainWindow window, SettingsStore store, WidgetDisplay[] displays)
+    {
+        var prior = store.Load().Settings.Widgets;
+        var display = displays[^1];
+        Control<TabItem>(window, "DateClockTab").IsSelected = true;
+        Control<ComboBox>(window, "WidgetTarget").SelectedIndex = (int)WidgetKind.Calendar;
+        Control<ComboBox>(window, "WidgetMonitor").SelectedValue = display.Id;
+        Control<Button>(window, "ResetWidgetPosition").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        var after = store.Load().Settings.Widgets;
+        Require(after.Location(WidgetPanel.Calendar, display.Id) is null
+            && after.Positions.SequenceEqual(prior.WithLocation(WidgetPanel.Calendar, display.Id, null).Positions),
+            "resetting a selected monitor restores only its selected widget to default");
+    }
+
+    private static WidgetPoint DragWidget(WidgetWindow widget)
     {
         Require(GetCursorPos(out var original), "read cursor position before dragging");
-        var before = date.Bounds;
-        var start = Center(date);
+        var before = widget.Bounds;
+        var start = Center(widget);
         var end = new WidgetPoint(before.Left + 44, before.Top + 18);
-        Require(SetCursorPos(start.X, start.Y), "move cursor onto the sample date widget");
+        Require(SetCursorPos(start.X, start.Y), "move cursor onto the sample widget");
         try
         {
             SendInputs([new NativeInput { MouseFlags = 2 }]);
-            WaitFor(() => date.IsDragging, TimeSpan.FromSeconds(1));
-            Require(date.IsDragging, "unlocked date accepts a drag");
+            WaitFor(() => widget.IsDragging, TimeSpan.FromSeconds(1));
+            Require(widget.IsDragging, "unlocked widget accepts a drag");
             Require(SetCursorPos(start.X + 44, start.Y + 18), "move cursor during desktop drag");
-            WaitFor(() => date.Bounds.Left == end.X && date.Bounds.Top == end.Y, TimeSpan.FromSeconds(1));
-            Require(date.Bounds.Left == end.X && date.Bounds.Top == end.Y, "desktop drag moves the date widget");
+            WaitFor(() => widget.Bounds.Left == end.X && widget.Bounds.Top == end.Y, TimeSpan.FromSeconds(1));
+            Require(widget.Bounds.Left == end.X && widget.Bounds.Top == end.Y, "desktop drag moves the widget");
         }
         finally
         {
             SendInputs([new NativeInput { MouseFlags = 4 }]);
-            WaitFor(() => !date.IsDragging, TimeSpan.FromSeconds(1));
+            WaitFor(() => !widget.IsDragging, TimeSpan.FromSeconds(1));
             SetCursorPos(original.X, original.Y);
         }
         return end;
@@ -141,7 +233,7 @@ internal static partial class Program
         foreach (var window in windows)
         {
             var hit = HitAtCenter(window);
-            Console.WriteLine($"  {window.Kind}: visible={IsWindowVisible(window.Handle)}, widget hit={hit == window.Handle}, cover hit={hit == cover}");
+            Console.WriteLine($"  {window.Panel} on {window.Display.Name} ({window.PixelsPerDip:P0}): visible={IsWindowVisible(window.Handle)}, widget hit={hit == window.Handle}, cover hit={hit == cover}");
         }
     }
 

@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Windows;
+using System.Windows.Interop;
 using System.Windows.Media;
 
 namespace WallpaperDesk;
@@ -11,20 +12,42 @@ public partial class MainWindow
     private bool widgetsStarted;
     private string[]? systemFonts;
 
+    protected override void OnSourceInitialized(EventArgs e)
+    {
+        base.OnSourceInitialized(e);
+        HwndSource.FromHwnd(new WindowInteropHelper(this).Handle)?.AddHook(WidgetTopologyMessage);
+    }
+
+    private nint WidgetTopologyMessage(nint hwnd, int message, nint wParam, nint lParam, ref bool handled)
+    {
+        // Display, DPI, device topology, work area and power resume all schedule a fresh monitor snapshot.
+        if (widgetsStarted && (message is 0x007E or 0x02E0
+            || message == 0x0219 && wParam == 7
+            || message == 0x001A && wParam == 47
+            || message == 0x0218 && (wParam == 7 || wParam == 18)))
+            widgets.QueueTopology();
+        return 0;
+    }
+
     protected override void OnContentRendered(EventArgs e)
     {
         base.OnContentRendered(e);
         if (!widgetsStarted)
         {
             widgetsStarted = true;
+            widgets.RefreshDisplays();
             widgets.Apply(settings.Widgets);
         }
     }
 
     private void InitializeWidgetControls()
     {
+        var example = new DateTime(2026, 12, 20);
+        DateFormatBox.ItemsSource = Enum.GetValues<WidgetDateFormat>()
+            .Select(format => WidgetCalendar.FormatDate(example, format)).ToArray();
         WidgetTarget.SelectedIndex = (int)WidgetKind.Date;
         widgets.MonthChanged += UpdateMonthLabel;
+        widgets.DisplaysChanged += UpdateMonitorChoices;
         UpdateWidgetControls();
         UpdateMonthLabel();
     }
@@ -32,6 +55,7 @@ public partial class MainWindow
     private void UpdateMonthLabel() => CalendarMonthLabel.Text = widgets.MonthLabel;
 
     private WidgetKind WidgetTargetKind => (WidgetKind)WidgetTarget.SelectedIndex;
+    private WidgetPanel WidgetTargetPanel => WidgetSettings.PanelFor(WidgetTargetKind);
 
     private void UpdateWidgetControls()
     {
@@ -51,23 +75,48 @@ public partial class MainWindow
     private void UpdateAppearance()
     {
         var style = settings.Widgets.Style(WidgetTargetKind);
-        WidgetLocked.IsChecked = style.Locked;
+        var frame = settings.Widgets.Frame(WidgetTargetPanel);
+        WidgetLocked.IsChecked = frame.Locked;
         LoadFontChoices(style.Font);
         WidgetFontSize.Text = style.FontSize.ToString(CultureInfo.InvariantCulture);
-        WidgetScale.Text = style.Scale.ToString(CultureInfo.InvariantCulture);
+        WidgetScale.Text = frame.Scale.ToString(CultureInfo.InvariantCulture);
         WidgetForeground.Text = style.Foreground;
-        WidgetBackground.Text = style.Background;
-        WidgetOpacity.Text = style.BackgroundOpacity.ToString(CultureInfo.InvariantCulture);
+        WidgetBackground.Text = frame.Background;
+        WidgetOpacity.Text = frame.BackgroundOpacity.ToString(CultureInfo.InvariantCulture);
         UpdatePositionHint();
     }
 
     private void UpdatePositionHint()
     {
-        var style = settings.Widgets.Style(WidgetTargetKind);
-        var position = style.Position is { } point ? $"저장된 위치 ({point.X}, {point.Y})" : "기본 위치";
-        WidgetPositionHint.Text = style.Locked
-            ? $"{position} · 잠금을 해제하면 바탕화면에서 끌어 옮길 수 있습니다."
-            : $"{position} · 바탕화면에서 위젯을 끌어 옮기세요.";
+        var panel = WidgetTargetPanel;
+        var frame = settings.Widgets.Frame(panel);
+        var display = WidgetMonitor.SelectedValue as string;
+        var position = display is not null && settings.Widgets.Location(panel, display) is not null ? "저장된 위치" : "기본 위치";
+        var target = panel == WidgetPanel.DateClock ? "날짜와 시계는 함께 이동합니다." : "달력은 별도로 이동합니다.";
+        var action = frame.Locked ? "잠금 해제 후 바탕화면에서 끌 수 있습니다." : "바탕화면에서 끌어 옮기세요.";
+        WidgetPositionHint.Text = $"{position} · {target} {action}";
+        ResetWidgetPosition.IsEnabled = display is not null;
+    }
+
+    private void UpdateMonitorChoices()
+    {
+        var selected = WidgetMonitor.SelectedValue as string;
+        WidgetMonitor.ItemsSource = widgets.Displays;
+        if (widgets.Displays.Any(display => display.Id == selected))
+            WidgetMonitor.SelectedValue = selected;
+        else
+            WidgetMonitor.SelectedIndex = widgets.Displays.Count > 0 ? 0 : -1;
+
+        var migrated = settings.Widgets.MigratePositions(widgets.Displays);
+        if (migrated != settings.Widgets)
+            SaveWidgets(migrated);
+        UpdatePositionHint();
+    }
+
+    private void WidgetMonitorChanged(object sender, RoutedEventArgs e)
+    {
+        if (!updatingWidgets)
+            UpdatePositionHint();
     }
 
     private void LoadFontChoices(string font)
@@ -119,27 +168,28 @@ public partial class MainWindow
         if (updatingWidgets)
             return;
         var style = settings.Widgets.Style(WidgetTargetKind);
+        var frame = settings.Widgets.Frame(WidgetTargetPanel);
         if (sender == WidgetLocked)
-            style = style with { Locked = WidgetLocked.IsChecked == true };
+            frame = frame with { Locked = WidgetLocked.IsChecked == true };
         else if (sender == WidgetFont && WidgetFont.SelectedItem is string font)
             style = style with { Font = font };
         else if (sender == WidgetFontSize && TryNumber(WidgetFontSize.Text, 10, 64, out var size))
             style = style with { FontSize = size };
         else if (sender == WidgetScale && TryNumber(WidgetScale.Text, 75, 175, out var scale))
-            style = style with { Scale = scale };
+            frame = frame with { Scale = scale };
         else if (sender == WidgetOpacity && TryNumber(WidgetOpacity.Text, 0, 100, out var opacity))
-            style = style with { BackgroundOpacity = opacity };
+            frame = frame with { BackgroundOpacity = opacity };
         else if (sender == WidgetForeground && WidgetStyle.TryColor(WidgetForeground.Text, out _))
             style = style with { Foreground = WidgetForeground.Text.ToUpperInvariant() };
         else if (sender == WidgetBackground && WidgetStyle.TryColor(WidgetBackground.Text, out _))
-            style = style with { Background = WidgetBackground.Text.ToUpperInvariant() };
+            frame = frame with { Background = WidgetBackground.Text.ToUpperInvariant() };
         else
         {
             Status.Text = "입력값을 확인하세요. 숫자는 표시된 범위, 색상은 #RRGGBB 형식입니다.";
             return;
         }
 
-        SaveWidgets(settings.Widgets.WithStyle(WidgetTargetKind, style));
+        SaveWidgets(settings.Widgets.WithStyle(WidgetTargetKind, style).WithFrame(WidgetTargetPanel, frame));
         UpdatePositionHint();
     }
 
@@ -154,17 +204,17 @@ public partial class MainWindow
             widgets.Apply(settings.Widgets);
     }
 
-    private void WidgetPositionCommitted(WidgetKind kind, WidgetPoint point)
+    private void WidgetPositionCommitted(WidgetPanel panel, string display, WidgetLocation location)
     {
-        SaveWidgets(settings.Widgets.WithStyle(kind, settings.Widgets.Style(kind) with { Position = point }));
-        if (kind == WidgetTargetKind)
+        SaveWidgets(settings.Widgets.WithLocation(panel, display, location));
+        if (panel == WidgetTargetPanel)
             UpdatePositionHint();
     }
 
     private void ResetWidgetPositionClick(object sender, RoutedEventArgs e)
     {
-        var style = settings.Widgets.Style(WidgetTargetKind);
-        SaveWidgets(settings.Widgets.WithStyle(WidgetTargetKind, style with { Position = null }));
+        if (WidgetMonitor.SelectedValue is string display)
+            SaveWidgets(settings.Widgets.WithLocation(WidgetTargetPanel, display, null));
         UpdatePositionHint();
     }
 

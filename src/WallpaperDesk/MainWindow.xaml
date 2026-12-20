@@ -2,17 +2,54 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="WallpaperDesk" Width="850" Height="535" MinWidth="670" MinHeight="430"
-        WindowStartupLocation="CenterScreen">
+        WindowStartupLocation="CenterScreen"
+        Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+        Background="{DynamicResource ApplicationBackgroundBrush}">
     <Window.Resources>
+        <Style TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+        </Style>
+        <Style TargetType="Label">
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+        </Style>
         <Style TargetType="TabItem">
-            <Setter Property="MinWidth" Value="130" />
-            <Setter Property="Padding" Value="14,10" />
+            <Setter Property="MinWidth" Value="146" />
+            <Setter Property="Margin" Value="0,0,8,3" />
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TabItem">
+                        <Border x:Name="Surface" Background="Transparent" CornerRadius="6">
+                            <Grid>
+                                <Border x:Name="Accent" Width="3" Height="18" Margin="2,0,0,0"
+                                        HorizontalAlignment="Left" CornerRadius="1.5" />
+                                <ContentPresenter ContentSource="Header" RecognizesAccessKey="True"
+                                                  Margin="14,10" VerticalAlignment="Center" />
+                            </Grid>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Surface" Property="Background" Value="{DynamicResource ControlFillColorDefaultBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Surface" Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}" />
+                                <Setter TargetName="Accent" Property="Background" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+                                <Setter Property="FontWeight" Value="SemiBold" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Surface" Property="BorderBrush" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+                                <Setter TargetName="Surface" Property="BorderThickness" Value="1" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
         <Style TargetType="Button">
             <Setter Property="Padding" Value="12,6" />
             <Setter Property="Margin" Value="0,0,8,0" />
         </Style>
-        <Style x:Key="PageTitle" TargetType="TextBlock">
+        <Style x:Key="PageTitle" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
             <Setter Property="FontSize" Value="26" />
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="Margin" Value="0,0,0,18" />
@@ -20,6 +57,7 @@
     </Window.Resources>
     <DockPanel Margin="18">
         <TextBlock x:Name="Status" DockPanel.Dock="Bottom" Margin="0,12,0,0"
+                   Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                    TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
         <TabControl TabStripPlacement="Left">
             <TabItem Header="홈">
@@ -95,25 +133,25 @@
                                       Checked="WidgetOptionsChanged" Unchecked="WidgetOptionsChanged" />
                         </WrapPanel>
                         <Label Content="날짜 표시 형식" Target="{Binding ElementName=DateFormatBox}" />
-                        <ComboBox x:Name="DateFormatBox" Width="250" HorizontalAlignment="Left" SelectionChanged="WidgetOptionsChanged">
-                            <ComboBoxItem Content="2026년 12월 20일 일요일" />
-                            <ComboBoxItem Content="2026-12-20 일요일" />
-                            <ComboBoxItem Content="12/20 (일)" />
-                        </ComboBox>
+                        <ComboBox x:Name="DateFormatBox" Width="250" HorizontalAlignment="Left" SelectionChanged="WidgetOptionsChanged" />
                         <Separator Margin="0,18,0,12" />
                         <TextBlock Text="위젯 모양과 위치" FontSize="19" FontWeight="SemiBold" />
-                        <Label Content="설정할 위젯" Target="{Binding ElementName=WidgetTarget}" />
+                        <Label Content="설정할 항목" Target="{Binding ElementName=WidgetTarget}" />
                         <ComboBox x:Name="WidgetTarget" Width="200" HorizontalAlignment="Left" SelectionChanged="WidgetTargetChanged">
                             <ComboBoxItem Content="날짜" />
                             <ComboBoxItem Content="시계" />
                             <ComboBoxItem Content="달력" />
                         </ComboBox>
-                        <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                        <Label Content="위치를 조정할 모니터" Target="{Binding ElementName=WidgetMonitor}" />
+                        <ComboBox x:Name="WidgetMonitor" MinWidth="245" HorizontalAlignment="Left"
+                                  DisplayMemberPath="Label" SelectedValuePath="Id" SelectionChanged="WidgetMonitorChanged" />
+                        <WrapPanel Margin="0,12,0,0">
                             <CheckBox x:Name="WidgetLocked" Content="위치 잠금" VerticalAlignment="Center" Margin="0,0,14,0"
                                       Checked="WidgetStyleChanged" Unchecked="WidgetStyleChanged" />
-                            <Button Content="기본 위치로" Click="ResetWidgetPositionClick" />
-                        </StackPanel>
-                        <TextBlock x:Name="WidgetPositionHint" Margin="0,6,0,12" TextWrapping="Wrap" />
+                            <Button x:Name="ResetWidgetPosition" Content="선택한 모니터의 기본 위치로" Click="ResetWidgetPositionClick" />
+                        </WrapPanel>
+                        <TextBlock x:Name="WidgetPositionHint" Margin="0,6,0,12" TextWrapping="Wrap"
+                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                         <WrapPanel>
                             <StackPanel Margin="0,0,12,8">
                                 <Label Content="글꼴" Target="{Binding ElementName=WidgetFont}" />

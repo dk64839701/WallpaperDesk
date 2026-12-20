@@ -37,6 +37,7 @@ internal static partial class Program
             CheckImages(Path.Combine(root, "images"));
             CheckWindow(Path.Combine(root, "window"), Path.Combine(root, "images"));
             CheckWidgetCalendar();
+            CheckMonitorGeometry();
             CheckWidgetSettings(Path.Combine(root, "widgets"));
             Console.WriteLine("PASS: Phase 1 and Phase 2 checks complete.");
             return 0;

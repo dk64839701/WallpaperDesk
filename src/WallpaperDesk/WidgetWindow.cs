@@ -12,7 +12,9 @@ namespace WallpaperDesk;
 internal sealed class WidgetWindow : Window
 {
     private readonly Border frame = new() { CornerRadius = new CornerRadius(12), Padding = new Thickness(14, 10, 14, 10) };
-    private readonly TextBlock readout = new() { TextAlignment = TextAlignment.Center };
+    private readonly Viewbox viewport = new() { Stretch = Stretch.Uniform, StretchDirection = StretchDirection.DownOnly };
+    private readonly TextBlock clockReadout = new() { Name = "ClockReadout", TextAlignment = TextAlignment.Center };
+    private readonly TextBlock dateReadout = new() { Name = "DateReadout", TextAlignment = TextAlignment.Center };
     private readonly TextBlock monthTitle = new() { HorizontalAlignment = HorizontalAlignment.Center, FontWeight = FontWeights.SemiBold };
     private readonly TextBlock[] weekdays = new TextBlock[7];
     private readonly (Border Border, TextBlock Text)[] days = new (Border, TextBlock)[42];
@@ -20,21 +22,23 @@ internal sealed class WidgetWindow : Window
     private readonly StackPanel calendarActions = new() { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center };
     private readonly TextBlock grip = new() { Text = "⠿", Cursor = Cursors.SizeAll, HorizontalAlignment = HorizontalAlignment.Center,
         ToolTip = "마우스로 끌어 위젯 이동", FontSize = 16 };
-    private WidgetStyle style = new();
+    private bool locked = true;
     private (ScreenPoint Cursor, WidgetPoint Origin)? drag;
     private (DateOnly Today, DateOnly Month, DayOfWeek Start)? renderedCalendar;
     private SolidColorBrush highlight = Brushes.Transparent;
 
-    internal WidgetKind Kind { get; }
+    internal WidgetPanel Panel { get; }
+    internal WidgetDisplay Display { get; set; }
     internal nint Handle { get; private set; }
     internal bool IsDragging => drag.HasValue;
-    internal event Action<WidgetKind, WidgetPoint>? PositionCommitted;
-    internal event Action? DisplaysChanged;
+    internal event Action<WidgetPanel, string, WidgetLocation>? PositionCommitted;
+    internal event Action? DisplayDpiChanged;
 
-    internal WidgetWindow(WidgetKind kind, Action<int> navigate)
+    internal WidgetWindow(WidgetPanel panel, WidgetDisplay display, Action<int> navigate)
     {
-        Kind = kind;
-        Title = kind switch { WidgetKind.Date => "WallpaperDesk 날짜", WidgetKind.Clock => "WallpaperDesk 시계", _ => "WallpaperDesk 달력" };
+        Panel = panel;
+        Display = display;
+        Title = panel == WidgetPanel.DateClock ? "WallpaperDesk 날짜 및 시계" : "WallpaperDesk 달력";
         ShowActivated = false;
         ShowInTaskbar = false;
         WindowStyle = WindowStyle.None;
@@ -48,9 +52,11 @@ internal sealed class WidgetWindow : Window
         var body = new DockPanel();
         DockPanel.SetDock(grip, Dock.Top);
         body.Children.Add(grip);
-        body.Children.Add(kind == WidgetKind.Calendar ? BuildCalendar(navigate) : readout);
+        body.Children.Add(panel == WidgetPanel.Calendar ? BuildCalendar(navigate)
+            : new StackPanel { Children = { clockReadout, dateReadout } });
         frame.Child = body;
-        Content = frame;
+        viewport.Child = frame;
+        Content = viewport;
 
         frame.PreviewMouseLeftButtonDown += BeginDrag;
         frame.PreviewMouseMove += MoveDrag;
@@ -96,23 +102,44 @@ internal sealed class WidgetWindow : Window
         return panel;
     }
 
-    internal void ApplyStyle(WidgetStyle updated)
+    internal void ApplyAppearance(WidgetSettings options)
     {
-        style = updated;
-        var font = new FontFamily(style.Font);
-        FontFamily = font;
-        FontSize = style.FontSize;
-        WidgetStyle.TryColor(style.Foreground, out var text);
-        WidgetStyle.TryColor(style.Background, out var background);
-        Foreground = Brush(text);
-        highlight = Brush(Color.FromArgb(55, text.R, text.G, text.B));
-        background.A = (byte)Math.Round(255 * style.BackgroundOpacity / 100.0);
+        var appearance = options.Frame(Panel);
+        locked = appearance.Locked;
+        WidgetStyle.TryColor(appearance.Background, out var background);
+        background.A = (byte)Math.Round(255 * appearance.BackgroundOpacity / 100.0);
         frame.Background = Brush(background);
-        frame.LayoutTransform = new ScaleTransform(style.Scale / 100.0, style.Scale / 100.0);
-        calendarGrid.MinWidth = Math.Max(224, style.FontSize * 13);
-        grip.Visibility = calendarActions.Visibility = style.Locked ? Visibility.Collapsed : Visibility.Visible;
+        frame.LayoutTransform = new ScaleTransform(appearance.Scale / 100.0, appearance.Scale / 100.0);
+        if (Panel == WidgetPanel.Calendar)
+        {
+            FontFamily = new FontFamily(options.Calendar.Font);
+            FontSize = options.Calendar.FontSize;
+            WidgetStyle.TryColor(options.Calendar.Foreground, out var text);
+            Foreground = Brush(text);
+            highlight = Brush(Color.FromArgb(55, text.R, text.G, text.B));
+            calendarGrid.MinWidth = Math.Max(224, FontSize * 13);
+            grip.Foreground = Foreground;
+        }
+        else
+        {
+            ApplyTextStyle(clockReadout, options.Clock);
+            ApplyTextStyle(dateReadout, options.Date);
+            clockReadout.Visibility = options.ShowClock ? Visibility.Visible : Visibility.Collapsed;
+            dateReadout.Visibility = options.ShowDate ? Visibility.Visible : Visibility.Collapsed;
+            dateReadout.Margin = options.ShowClock ? new Thickness(0, 2, 0, 0) : new Thickness(0);
+            grip.Foreground = options.ShowClock ? clockReadout.Foreground : dateReadout.Foreground;
+        }
+        grip.Visibility = calendarActions.Visibility = locked ? Visibility.Collapsed : Visibility.Visible;
         renderedCalendar = null;
         SetInteractionStyle();
+    }
+
+    private static void ApplyTextStyle(TextBlock text, WidgetStyle style)
+    {
+        text.FontFamily = new FontFamily(style.Font);
+        text.FontSize = style.FontSize;
+        WidgetStyle.TryColor(style.Foreground, out var color);
+        text.Foreground = Brush(color);
     }
 
     private static SolidColorBrush Brush(Color color)
@@ -124,12 +151,12 @@ internal sealed class WidgetWindow : Window
 
     internal void Render(WidgetSettings settings, DateTime now, DateOnly month)
     {
-        if (Kind != WidgetKind.Calendar)
+        if (Panel == WidgetPanel.DateClock)
         {
-            var text = Kind == WidgetKind.Date ? WidgetCalendar.FormatDate(now, settings.DateFormat)
-                : WidgetCalendar.FormatClock(now, settings.Use24Hour, settings.ShowSeconds);
-            if (readout.Text != text)
-                readout.Text = text;
+            if (settings.ShowClock)
+                SetText(clockReadout, WidgetCalendar.FormatClock(now, settings.Use24Hour, settings.ShowSeconds));
+            if (settings.ShowDate)
+                SetText(dateReadout, WidgetCalendar.FormatDate(now, settings.DateFormat));
             return;
         }
 
@@ -157,6 +184,12 @@ internal sealed class WidgetWindow : Window
         }
     }
 
+    private static void SetText(TextBlock block, string text)
+    {
+        if (block.Text != text)
+            block.Text = text;
+    }
+
     protected override void OnSourceInitialized(EventArgs e)
     {
         base.OnSourceInitialized(e);
@@ -170,7 +203,7 @@ internal sealed class WidgetWindow : Window
         if (Handle == 0)
             return;
         var flags = (GetWindowLong(Handle, ExtendedStyle) & ~AppWindow) | NoActivate | ToolWindow;
-        SetWindowLong(Handle, ExtendedStyle, style.Locked ? flags | Transparent : flags & ~Transparent);
+        SetWindowLong(Handle, ExtendedStyle, locked ? flags | Transparent : flags & ~Transparent);
     }
 
     private nint HandleMessage(nint hwnd, int message, nint wParam, nint lParam, ref bool handled)
@@ -180,35 +213,43 @@ internal sealed class WidgetWindow : Window
             handled = true;
             return 3; // MA_NOACTIVATE, allow mouse messages.
         }
-        if (message is 0x007E or 0x02E0 || message == 0x001A && wParam == 47)
-            DisplaysChanged?.Invoke();
+        if (message == 0x02E0) // WM_DPICHANGED
+            DisplayDpiChanged?.Invoke();
         return 0;
     }
 
     internal Rect Bounds =>
         GetWindowRect(Handle, out var bounds) ? bounds : default;
 
-    internal void Place(WidgetPoint target)
+    internal double PixelsPerDip => GetDpiForWindow(Handle) is var dpi and > 0 ? dpi / 96.0 : 1;
+
+    internal void FitToDisplay()
     {
-        var point = Clamp(target, Bounds);
-        SetWindowPos(Handle, 0, point.X, point.Y, 0, 0, NoSize | NoZOrder | NoActivation | NoOwnerZOrder);
+        var work = Display.WorkArea;
+        var current = Bounds;
+        // Move the HWND to its own monitor before measuring, so WPF uses that monitor's DPI.
+        if (!Display.Bounds.Contains(current.Left, current.Top))
+            Move(new WidgetPoint(work.Left, work.Top));
+        var dpi = PixelsPerDip;
+        viewport.MaxWidth = work.Width / dpi;
+        viewport.MaxHeight = work.Height / dpi;
+        UpdateLayout();
     }
 
-    internal static WidgetPoint Clamp(WidgetPoint target, Rect bounds)
+    internal void Place(WidgetPoint target)
     {
-        var requested = new Rect { Left = target.X, Top = target.Y, Right = target.X + bounds.Width, Bottom = target.Y + bounds.Height };
-        var info = new MonitorInfo { Size = System.Runtime.InteropServices.Marshal.SizeOf<MonitorInfo>() };
-        if (!GetMonitorInfo(MonitorFromRect(in requested, NearestMonitor), ref info))
-            return target;
-        var area = info.Work;
-        return new WidgetPoint(
-            Math.Clamp(target.X, area.Left, Math.Max(area.Left, area.Right - bounds.Width)),
-            Math.Clamp(target.Y, area.Top, Math.Max(area.Top, area.Bottom - bounds.Height)));
+        var bounds = Bounds;
+        var point = WidgetDisplays.Clamp(Display.WorkArea, target, bounds.Width, bounds.Height);
+        if (point.X != bounds.Left || point.Y != bounds.Top)
+            Move(point);
     }
+
+    private void Move(WidgetPoint point) =>
+        SetWindowPos(Handle, 0, point.X, point.Y, 0, 0, NoSize | NoZOrder | NoActivation | NoOwnerZOrder);
 
     private void BeginDrag(object sender, MouseButtonEventArgs e)
     {
-        if (style.Locked || calendarActions.IsMouseOver || !GetCursorPos(out var cursor) || !frame.CaptureMouse())
+        if (locked || calendarActions.IsMouseOver || !GetCursorPos(out var cursor) || !frame.CaptureMouse())
             return;
         var bounds = Bounds;
         drag = (cursor, new WidgetPoint(bounds.Left, bounds.Top));
@@ -232,6 +273,6 @@ internal sealed class WidgetWindow : Window
         var bounds = Bounds;
         var position = new WidgetPoint(bounds.Left, bounds.Top);
         if (position != start.Origin)
-            PositionCommitted?.Invoke(Kind, position);
+            PositionCommitted?.Invoke(Panel, Display.Id, WidgetLocation.FromScreen(Display.WorkArea, position));
     }
 }
