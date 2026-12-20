@@ -59,7 +59,7 @@ public partial class MainWindow
         Ui.LoadResources(Resources);
         Language = System.Windows.Markup.XmlLanguage.GetLanguage(Ui.Culture.IetfLanguageTag);
         widgets.SetLanguage(Ui);
-        var version = typeof(MainWindow).Assembly.GetName().Version?.ToString(3) ?? "0.1.0";
+        var version = typeof(MainWindow).Assembly.GetName().Version!.ToString(3);
         VersionLabel.Text = Ui.Format("Version", version);
     }
 
@@ -125,6 +125,23 @@ public partial class MainWindow
             Status.Text = Ui.Format("StartupError", failure.Message);
         }
         UpdateGeneralControls();
+    }
+
+    private void SyncLoginRegistration()
+    {
+        try
+        {
+            bool registered = !string.IsNullOrWhiteSpace(loginStartup.ReadCommand());
+            if (registered != settings.RunAtLogin)
+            {
+                Save(settings with { RunAtLogin = registered });
+                UpdateGeneralControls();
+            }
+        }
+        catch (Exception error) when (IsStartupError(error))
+        {
+            Status.Text = Ui.Format("StartupError", error.Message);
+        }
     }
 
     private static bool IsStartupError(Exception error) =>

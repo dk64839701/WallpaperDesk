@@ -1,7 +1,8 @@
 <Window x:Class="WallpaperDesk.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="WallpaperDesk" Width="850" Height="535" MinWidth="670" MinHeight="430"
+        Title="WallpaperDesk" Icon="/WallpaperDesk;component/Assets/WallpaperDesk.ico"
+        Width="850" Height="535" MinWidth="670" MinHeight="430"
         WindowStartupLocation="CenterScreen"
         Foreground="{DynamicResource TextFillColorPrimaryBrush}"
         Background="{DynamicResource ApplicationBackgroundBrush}">

@@ -18,6 +18,10 @@ internal static partial class Program
             return CheckSystemShell();
         if (args is ["--preview-host", var previewExecutable])
             return CheckPreviewHost(previewExecutable);
+        if (args is ["--package-host", var packageExecutable])
+            return CheckPackageHost(packageExecutable);
+        if (args is ["--measure-idle", "tray" or "widgets"])
+            return MeasureIdle(args[1] == "widgets");
         if (args is ["--system-restored", var systemDirectory])
         {
             VerifySystemRestored(systemDirectory);

@@ -8,11 +8,18 @@
     <Nullable>enable</Nullable>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <Version>0.1.0</Version>
+    <Version>1.0.0</Version>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <Product>WallpaperDesk</Product>
+    <Company>WallpaperDesk contributors</Company>
+    <Description>Desktop wallpaper rotation, clock, and calendar for Windows</Description>
+    <Copyright>Copyright (c) 2026 WallpaperDesk contributors</Copyright>
+    <ApplicationIcon>Assets/WallpaperDesk.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
     <Using Remove="System.Windows.Forms" />
     <Using Remove="System.Drawing" />
+    <Resource Include="Assets/WallpaperDesk.ico" />
     <InternalsVisibleTo Include="WallpaperDesk.Checks" />
   </ItemGroup>
 </Project>

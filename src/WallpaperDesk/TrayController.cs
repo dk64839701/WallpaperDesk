@@ -17,6 +17,7 @@ internal sealed class TrayController : IDisposable
     private readonly Forms.ToolStripMenuItem widgets = new();
     private readonly Forms.ToolStripMenuItem exit = new();
     private readonly Forms.ToolStripProfessionalRenderer darkRenderer = new(new DarkMenuColors());
+    private readonly Drawing.Icon trayIcon;
     private bool disposed;
 
     internal TrayController(MainWindow window, Action quit)
@@ -24,6 +25,10 @@ internal sealed class TrayController : IDisposable
         this.window = window;
         try
         {
+            using (var iconStream = Application.GetResourceStream(
+                new Uri("pack://application:,,,/WallpaperDesk;component/Assets/WallpaperDesk.ico"))!.Stream)
+            using (var loadedIcon = new Drawing.Icon(iconStream, Forms.SystemInformation.SmallIconSize))
+                trayIcon = (Drawing.Icon)loadedIcon.Clone();
             menu.Items.AddRange([open, new Forms.ToolStripSeparator(), next, previous, pause, widgets, new Forms.ToolStripSeparator(), exit]);
             menu.Opening += (_, _) => RefreshMenu();
             open.Click += (_, _) => OnUi(window.OpenSettings);
@@ -32,7 +37,7 @@ internal sealed class TrayController : IDisposable
             pause.Click += (_, _) => OnUi(window.TogglePause);
             widgets.Click += (_, _) => OnUi(window.ToggleWidgets);
             exit.Click += (_, _) => OnUi(quit);
-            icon = new Forms.NotifyIcon { Icon = Drawing.SystemIcons.Application, Text = "WallpaperDesk", ContextMenuStrip = menu };
+            icon = new Forms.NotifyIcon { Icon = trayIcon, Text = "WallpaperDesk", ContextMenuStrip = menu };
             icon.MouseDoubleClick += (_, e) =>
             {
                 if (e.Button == Forms.MouseButtons.Left)
@@ -47,6 +52,7 @@ internal sealed class TrayController : IDisposable
         }
         catch
         {
+            trayIcon?.Dispose();
             menu.Dispose();
             throw;
         }
@@ -92,6 +98,7 @@ internal sealed class TrayController : IDisposable
         icon.Visible = false;
         icon.Dispose();
         menu.Dispose();
+        trayIcon.Dispose();
     }
 
     private sealed class DarkMenuColors : Forms.ProfessionalColorTable

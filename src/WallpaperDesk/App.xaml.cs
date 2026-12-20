@@ -11,6 +11,7 @@ public partial class App : Application
     private readonly string instanceScope;
     private SingleInstance? instance;
     private TrayController? tray;
+    private Mutex? setupGuard;
 
     static App()
     {
@@ -41,6 +42,7 @@ public partial class App : Application
                 Shutdown();
                 return;
             }
+            setupGuard = new Mutex(false, @"Local\WallpaperDesk.Setup.Use");
 
             var window = createWindow();
             MainWindow = window;
@@ -84,6 +86,7 @@ public partial class App : Application
     protected override void OnExit(ExitEventArgs e)
     {
         tray?.Dispose();
+        setupGuard?.Dispose();
         instance?.Dispose();
         base.OnExit(e);
     }

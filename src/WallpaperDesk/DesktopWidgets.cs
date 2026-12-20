@@ -140,8 +140,18 @@ internal sealed class DesktopWidgets : IDisposable
         if (windows.Count == 0)
             return;
         Render(now);
-        long unit = settings.ShowClock && settings.ShowSeconds ? TimeSpan.TicksPerSecond : TimeSpan.TicksPerMinute;
-        clock.Interval = TimeSpan.FromTicks(unit - now.Ticks % unit);
+        if (settings.ShowClock)
+        {
+            long unit = settings.ShowSeconds ? TimeSpan.TicksPerSecond : TimeSpan.TicksPerMinute;
+            clock.Interval = TimeSpan.FromTicks(unit - now.Ticks % unit);
+        }
+        else
+        {
+            // Use the offset at tomorrow's midnight, which can differ after a daylight-saving transition.
+            var midnight = DateTime.SpecifyKind(now.Date.AddDays(1), DateTimeKind.Unspecified);
+            var nextDate = new DateTimeOffset(midnight, TimeZoneInfo.Local.GetUtcOffset(midnight));
+            clock.Interval = TimeSpan.FromSeconds(Math.Clamp((nextDate - new DateTimeOffset(now)).TotalSeconds, 1, 3600));
+        }
         clock.Start();
     }
 

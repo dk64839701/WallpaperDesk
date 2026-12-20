@@ -20,8 +20,8 @@ public partial class MainWindow
 
     private nint WidgetTopologyMessage(nint hwnd, int message, nint wParam, nint lParam, ref bool handled)
     {
-        // Display, DPI, device topology, work area and power resume all schedule a fresh monitor snapshot.
-        if (widgetsStarted && (message is 0x007E or 0x02E0
+        // Refresh the desktop and the clock after display changes, time changes, or resume.
+        if (widgetsStarted && (message is 0x007E or 0x02E0 or 0x001E
             || message == 0x0219 && wParam == 7
             || message == 0x001A && wParam == 47
             || message == 0x0218 && (wParam == 7 || wParam == 18)))

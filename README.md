@@ -1,28 +1,28 @@
 # WallpaperDesk
 
-WallpaperDesk는 Windows 11에서 로컬 사진으로 배경화면을 변경하고 날짜, 시계, 월간 달력을 바탕화면에 표시하는 WPF 프로그램입니다. MIT 라이선스로 개발하며 현재 버전은 v0.1.0 개발판입니다.
+WallpaperDesk는 Windows 11 x64에서 로컬 사진으로 배경화면을 변경하고 날짜, 시계, 월간 달력을 바탕화면에 표시합니다. 현재 버전은 **v1.0.0**이며 [MIT 라이선스](LICENSE)로 배포합니다.
 
-## 실행 및 테스트
+## 설치 및 실행
 
-Windows 11 x64에서 [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)를 설치합니다. 시스템에 설치하려면 PowerShell에서 `winget install --id Microsoft.DotNet.SDK.10 --exact`를 실행할 수 있습니다. ZIP으로 설치할 경우 압축을 풀고 해당 디렉터리의 `dotnet.exe`를 사용합니다.
+- **설치형** · `WallpaperDesk-Setup-v1.0.0-x64.exe`를 실행하고 설치 폴더를 선택합니다. 설치하면 시작 메뉴에 WallpaperDesk가 추가됩니다. 바탕화면 바로가기와 Windows 로그인 자동 실행은 선택 항목입니다. 제거는 **Windows 설정 → 앱 → 설치된 앱 → WallpaperDesk → 제거**에서 할 수 있습니다.
+- **무설치형** · `WallpaperDesk-Portable-v1.0.0-x64.zip`의 압축을 모두 풀고 `WallpaperDesk.exe`를 실행합니다. 이동하거나 삭제하기 전에 트레이에서 종료하세요. 옮긴 폴더에서 로그인 자동 실행을 쓰려면 일반 설정에서 해당 옵션을 다시 설정합니다.
+
+두 배포판 모두 .NET 10 실행 환경을 포함합니다. 파일은 빌드 후 `dist` 폴더에 생성됩니다. 설치형과 무설치형은 같은 사용자 설정을 사용하며, 설치 업데이트나 제거 후에도 사진 폴더 및 위젯 설정은 `%LOCALAPPDATA%\WallpaperDesk\settings.json`에 남습니다. 업데이트나 제거 전에 트레이에서 실행 중인 WallpaperDesk를 종료하세요.
+
+### Microsoft Defender SmartScreen
+
+v1.0.0은 디지털 서명 없이 준비했습니다. 다운로드한 설치 파일이나 압축에서 풀어 낸 실행 파일을 열 때 Windows에서 게시자를 확인할 수 없다는 경고가 표시될 수 있습니다. 배포 출처를 확인하고 신뢰할 수 있는 복사본만 실행하세요. 회사나 학교의 정책으로 실행이 차단되면 관리자에게 문의하세요. [Microsoft의 Windows 앱 배포 및 SmartScreen 안내](https://learn.microsoft.com/windows/apps/package-and-deploy/publish-first-app)
+
+## 소스 빌드와 배포 파일 생성
+
+개발 환경에는 [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0), [Inno Setup 7](https://jrsoftware.org/inno-setup/downloads), PowerShell 7이 필요합니다. 다음 명령은 같은 자체 포함 게시 결과로 설치 EXE와 무설치 ZIP을 생성합니다. 버전은 프로젝트의 `Version` 값을 사용하며 검수용 버전은 `-Version`으로 지정할 수 있습니다.
 
 ```powershell
-dotnet build src/WallpaperDesk/WallpaperDesk.csproj -c Release
+.\build-release.ps1
 dotnet run --project tests/WallpaperDesk.Checks -c Release
-dotnet run --project src/WallpaperDesk -c Release
 ```
 
-이 작업 폴더에는 프로젝트 내부의 .NET 10을 찾도록 게시한 Phase 3 검수용 EXE가 있습니다. Phase 2 창이 열려 있으면 닫고 아래 EXE를 실행합니다. 기존 사용자 설정은 같은 위치에서 복원됩니다.
-
-```powershell
-.\artifacts\phase3\preview\WallpaperDesk.exe
-```
-
-같은 경로에 로컬 .NET 기반 검수용 EXE를 다시 게시하는 명령입니다.
-
-```powershell
-.\.tools\dotnet\dotnet.exe publish src/WallpaperDesk -c Release --artifacts-path artifacts/phase3 -o artifacts/phase3/preview '-p:AppHostRelativeDotNet=../../../.tools/dotnet'
-```
+컴파일러 위치를 자동으로 찾지 못하면 `-InnoCompiler`에 `ISCC.exe` 경로를 전달합니다. 나중에 Authenticode 인증서를 확보하면 `-SignToolPath`, `-CertificateThumbprint`, `-TimestampUrl`을 함께 전달해 앱, 설치 프로그램, 제거 프로그램에 서명을 적용할 수 있습니다.
 
 ## Phase 1 사용 방법
 

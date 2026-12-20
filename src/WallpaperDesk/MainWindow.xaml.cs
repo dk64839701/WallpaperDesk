@@ -24,7 +24,7 @@ public partial class MainWindow : Window
     private bool busy;
     private bool closing;
 
-    public MainWindow() : this(DataDirectory)
+    public MainWindow() : this(DataDirectory, loginStartup: new LoginStartup())
     {
     }
 
@@ -47,6 +47,8 @@ public partial class MainWindow : Window
         timer.Tick += TimerTick;
         if (loaded.Recovered)
             Status.Text = Ui["Recovered"];
+        if (loginStartup is not null)
+            SyncLoginRegistration();
         ResetTimer();
     }
 
