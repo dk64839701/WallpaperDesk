@@ -156,6 +156,7 @@ internal static partial class Program
         Require(RunChild("--instance-activate", instanceScope) == 0, "duplicate launch is rejected");
         WaitFor(() => window.IsVisible, TimeSpan.FromSeconds(3));
         Require(window.IsVisible, "duplicate launch reopens the existing settings window");
+        CheckAboutWindow(window);
         Control<CheckBox>(window, "DateVisible").IsChecked = true;
         Require(Application.Current.Windows.OfType<WidgetWindow>().Any(), "setting shows desktop widgets");
         window.ToggleWidgets();
@@ -181,6 +182,29 @@ internal static partial class Program
         Require(applied.Count > count, "background rotation continues after Settings closes");
         window.OpenSettings();
         Require(window.IsVisible, "can reopen the same settings window");
+    }
+
+    private static void CheckAboutWindow(MainWindow window)
+    {
+        var tab = Control<TabItem>(window, "AboutTab");
+        tab.IsSelected = true;
+        window.UpdateLayout();
+        WaitFor(() => Control<Image>(window, "AboutIcon").Source is not null, TimeSpan.FromSeconds(2));
+        Require(Control<Image>(window, "AboutIcon").Source?.Width == 64, "About displays the original WD 64px frame");
+        Require(Descendants<TextBlock>(tab).Any(text => text.Text == "개발자: D. Kim"), "Korean About displays the developer");
+        var language = Control<ComboBox>(window, "LanguageBox");
+        language.SelectedIndex = (int)AppLanguage.English;
+        Require(Descendants<TextBlock>(tab).Any(text => text.Text == "Developer: D. Kim"), "English About displays the developer");
+        bool fullLicense = false;
+        window.Dispatcher.BeginInvoke(DispatcherPriority.Background, () =>
+        {
+            var dialog = Application.Current.Windows.OfType<Window>().Single(other => other.Owner == window);
+            fullLicense = Descendants<TextBox>(dialog).Any(text => text.Text.Contains("THE SOFTWARE IS PROVIDED", StringComparison.Ordinal));
+            dialog.Close();
+        });
+        Control<Button>(window, "LicenseButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Require(fullLicense, "the About button opens the full MIT License");
+        language.SelectedIndex = (int)AppLanguage.Korean;
     }
 
     private static int CheckPreviewHost(string executable)

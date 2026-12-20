@@ -1,21 +1,23 @@
 # WallpaperDesk
 
-WallpaperDesk는 Windows 11 x64에서 로컬 사진으로 배경화면을 변경하고 날짜, 시계, 월간 달력을 바탕화면에 표시합니다. 현재 버전은 **v1.0.0**이며 [MIT 라이선스](LICENSE)로 배포합니다.
+WallpaperDesk는 Windows 11 x64에서 로컬 사진으로 배경화면을 변경하고 날짜, 시계, 월간 달력을 바탕화면에 표시합니다. 현재 버전은 **v1.0.0**이며 개발자와 게시자는 **D. Kim**입니다. Copyright © 2026 D. Kim. [MIT License](LICENSE).
 
 ## 설치 및 실행
 
-- **설치형** · `WallpaperDesk-Setup-v1.0.0-x64.exe`를 실행하고 설치 폴더를 선택합니다. 설치하면 시작 메뉴에 WallpaperDesk가 추가됩니다. 바탕화면 바로가기와 Windows 로그인 자동 실행은 선택 항목입니다. 제거는 **Windows 설정 → 앱 → 설치된 앱 → WallpaperDesk → 제거**에서 할 수 있습니다.
-- **무설치형** · `WallpaperDesk-Portable-v1.0.0-x64.zip`의 압축을 모두 풀고 `WallpaperDesk.exe`를 실행합니다. 이동하거나 삭제하기 전에 트레이에서 종료하세요. 옮긴 폴더에서 로그인 자동 실행을 쓰려면 일반 설정에서 해당 옵션을 다시 설정합니다.
+- **설치형** · `WallpaperDesk-Setup-v1.0.0-x64.exe`를 일반 실행합니다. 기본 **현재 사용자만** 설치 경로는 `%LOCALAPPDATA%\Programs\WallpaperDesk`입니다. **모든 사용자용**을 선택하면 관리자 권한을 요청하며 기본 경로는 `%ProgramFiles%\WallpaperDesk`입니다. 새로 설치할 때 두 방식 모두 경로를 바꿀 수 있습니다.
+- 시작 메뉴에는 항상 등록됩니다. 바탕화면 바로가기와 Windows 로그인 자동 실행은 설치 중 체크박스로 선택합니다. 모든 사용자용 설치에서도 로그인 자동 실행은 설치를 시작한 사용자에게만 등록됩니다. 다른 사용자는 자신의 일반 설정에서 선택합니다.
+- 업데이트는 기존 설치 방식과 경로를 사용합니다. 설치 방식이나 경로를 바꾸려면 **Windows 설정 → 앱 → 설치된 앱 → WallpaperDesk → 제거**를 선택한 뒤 다시 설치합니다. 설치·업데이트·제거 전 실행 중인 WallpaperDesk를 트레이에서 종료합니다.
+- **무설치형** · `WallpaperDesk-Portable-v1.0.0-x64.exe`를 더블클릭합니다. 실행에 필요한 파일이 단일 EXE에 들어 있습니다. .NET이 처음 실행할 때 일부 네이티브 파일을 사용자 임시 폴더 `%TEMP%\.net`에 풀고 이후 실행에서 재사용할 수 있습니다. 파일을 이동하거나 삭제하기 전에 트레이에서 종료하세요. 실행 파일을 옮긴 뒤에는 일반 설정에서 로그인 자동 실행을 다시 설정합니다.
 
-두 배포판 모두 .NET 10 실행 환경을 포함합니다. 파일은 빌드 후 `dist` 폴더에 생성됩니다. 설치형과 무설치형은 같은 사용자 설정을 사용하며, 설치 업데이트나 제거 후에도 사진 폴더 및 위젯 설정은 `%LOCALAPPDATA%\WallpaperDesk\settings.json`에 남습니다. 업데이트나 제거 전에 트레이에서 실행 중인 WallpaperDesk를 종료하세요.
+두 배포판 모두 .NET 10 실행 환경을 포함하며 오프라인으로 실행할 수 있습니다. 배포 파일은 `dist`에 생성됩니다. 각 배포판은 같은 Windows 계정의 설정을 사용합니다. 설정은 설치 범위와 관계없이 각 계정의 `%LOCALAPPDATA%\WallpaperDesk\settings.json`에 저장되며 업데이트와 제거 후 보존됩니다. 프로그램 정보에서 MIT 전문과 배포판의 .NET 및 제3자 고지를 열 수 있습니다.
 
 ### Microsoft Defender SmartScreen
 
-v1.0.0은 디지털 서명 없이 준비했습니다. 다운로드한 설치 파일이나 압축에서 풀어 낸 실행 파일을 열 때 Windows에서 게시자를 확인할 수 없다는 경고가 표시될 수 있습니다. 배포 출처를 확인하고 신뢰할 수 있는 복사본만 실행하세요. 회사나 학교의 정책으로 실행이 차단되면 관리자에게 문의하세요. [Microsoft의 Windows 앱 배포 및 SmartScreen 안내](https://learn.microsoft.com/windows/apps/package-and-deploy/publish-first-app)
+v1.0.0은 디지털 서명 없이 준비했습니다. 다운로드한 설치형 또는 무설치형 EXE를 열 때 Windows에서 게시자를 확인할 수 없다는 경고가 표시될 수 있습니다. 배포 출처를 확인하고 신뢰할 수 있는 복사본만 실행하세요. 회사나 학교의 정책으로 실행이 차단되면 관리자에게 문의하세요. [Microsoft의 Windows 앱 배포 및 SmartScreen 안내](https://learn.microsoft.com/windows/apps/package-and-deploy/publish-first-app)
 
 ## 소스 빌드와 배포 파일 생성
 
-개발 환경에는 [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0), [Inno Setup 7](https://jrsoftware.org/inno-setup/downloads), PowerShell 7이 필요합니다. 다음 명령은 같은 자체 포함 게시 결과로 설치 EXE와 무설치 ZIP을 생성합니다. 버전은 프로젝트의 `Version` 값을 사용하며 검수용 버전은 `-Version`으로 지정할 수 있습니다.
+개발 환경에는 [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0), [Inno Setup 7](https://jrsoftware.org/inno-setup/downloads), PowerShell 7이 필요합니다. 다음 명령은 동일한 소스로 설치 EXE와 단일 무설치 EXE를 생성합니다. 단일 파일 게시에는 WPF 호환성을 위해 트리밍을 적용하지 않습니다. 버전은 프로젝트의 `Version`을 사용하며 검수용 버전은 `-Version`으로 지정할 수 있습니다.
 
 ```powershell
 .\build-release.ps1

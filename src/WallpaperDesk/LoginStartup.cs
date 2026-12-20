@@ -1,4 +1,5 @@
 using System.IO;
+using System.Security;
 using Microsoft.Win32;
 
 namespace WallpaperDesk;
@@ -6,8 +7,28 @@ namespace WallpaperDesk;
 internal sealed class LoginStartup(string registryPath = LoginStartup.RunKey)
 {
     internal const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
+#if WALLPAPERDESK_INSTALLER_QA
+    internal const string EntryName = "WallpaperDesk.QA";
+#else
     internal const string EntryName = "WallpaperDesk";
+#endif
     internal const string StartupArgument = "--startup";
+
+    internal static bool TryApplyInstallerOption(string[] args, out int exitCode)
+    {
+        exitCode = 0;
+        if (args is not ["--setup-login-enable" or "--setup-login-disable"])
+            return false;
+        try
+        {
+            new LoginStartup().WriteCommand(args[0] == "--setup-login-enable" ? CurrentCommand() : null);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or SecurityException)
+        {
+            exitCode = 1;
+        }
+        return true;
+    }
 
     internal string? ReadCommand()
     {
@@ -34,7 +55,7 @@ internal sealed class LoginStartup(string registryPath = LoginStartup.RunKey)
         var process = Environment.ProcessPath ?? throw new IOException("Executable path unavailable.");
         if (Path.GetFileName(process).Equals("dotnet.exe", StringComparison.OrdinalIgnoreCase))
         {
-            process = Path.ChangeExtension(typeof(LoginStartup).Assembly.Location, ".exe");
+            process = Path.Combine(AppContext.BaseDirectory, typeof(LoginStartup).Assembly.GetName().Name + ".exe");
             if (!File.Exists(process))
                 throw new IOException("WallpaperDesk.exe");
         }

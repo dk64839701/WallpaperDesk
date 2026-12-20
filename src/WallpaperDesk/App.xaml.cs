@@ -32,6 +32,11 @@ public partial class App : Application
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        if (LoginStartup.TryApplyInstallerOption(e.Args, out int setupResult))
+        {
+            Shutdown(setupResult);
+            return;
+        }
         try
         {
             instance = SingleInstance.Acquire(instanceScope,

@@ -14,6 +14,8 @@ internal static partial class Program
     {
         if (args is ["--desktop-wind"])
             return CheckDesktopWinD();
+        if (args is ["--desktop-layout"])
+            return CheckBackgroundDesktopLayout();
         if (args is ["--system-shell"])
             return CheckSystemShell();
         if (args is ["--preview-host", var previewExecutable])
@@ -59,6 +61,7 @@ internal static partial class Program
             CheckWidgetSettings(Path.Combine(root, "widgets"));
             CheckSystemSettings(Path.Combine(root, "system"));
             CheckSingleInstance();
+            CheckBrandAndSettingsProfiles(Path.Combine(root, "profiles"));
             Console.WriteLine("PASS: Phase 1, Phase 2 and Phase 3 checks complete.");
             return 0;
         }
@@ -103,7 +106,7 @@ internal static partial class Program
     {
         var start = new ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false, CreateNoWindow = true };
         if (Path.GetFileNameWithoutExtension(start.FileName).Equals("dotnet", StringComparison.OrdinalIgnoreCase))
-            start.ArgumentList.Add(typeof(Program).Assembly.Location);
+            start.ArgumentList.Add(Path.Combine(AppContext.BaseDirectory, "WallpaperDesk.Checks.dll"));
         start.ArgumentList.Add(command);
         start.ArgumentList.Add(directory);
         using var process = Process.Start(start)!;

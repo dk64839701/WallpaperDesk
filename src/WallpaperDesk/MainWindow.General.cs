@@ -2,6 +2,8 @@ using System.ComponentModel;
 using System.IO;
 using System.Security;
 using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media.Imaging;
 
 namespace WallpaperDesk;
 
@@ -71,6 +73,48 @@ public partial class MainWindow
         LanguageBox.SelectedIndex = (int)settings.Language;
         ThemeBox.SelectedIndex = (int)settings.Theme;
         updatingGeneral = false;
+    }
+
+    private void LoadAboutIcon(object sender, RoutedEventArgs e)
+    {
+        if (AboutIcon.Source is not null)
+            return;
+        var decoder = BitmapDecoder.Create(new Uri("pack://application:,,,/WallpaperDesk;component/Assets/WallpaperDesk.ico"),
+            BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad);
+        AboutIcon.Source = decoder.Frames.MinBy(frame => Math.Abs(frame.PixelWidth - 64));
+    }
+
+    private void ShowLicenses(object sender, RoutedEventArgs e)
+    {
+        var tabs = new TabControl();
+        AddLicense(Ui["License"], "WallpaperDesk.License.txt");
+        AddLicense(".NET", "WallpaperDesk.DotNetLicense.txt");
+        AddLicense(Ui["ThirdPartyNotices"], "WallpaperDesk.DotNetNotices.txt");
+        var layout = new DockPanel { Margin = new Thickness(16) };
+        var close = new Button { Content = Ui["Close"], IsCancel = true, HorizontalAlignment = HorizontalAlignment.Right,
+            Margin = new Thickness(0, 12, 0, 0), Padding = new Thickness(16, 5, 16, 5) };
+        DockPanel.SetDock(close, Dock.Bottom);
+        layout.Children.Add(close);
+        layout.Children.Add(tabs);
+        new Window
+        {
+            Owner = this, Title = Ui["License"], WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            Width = 720, Height = 490, MinWidth = 400, MinHeight = 300, Icon = Icon, Content = layout,
+            ShowInTaskbar = false
+        }.ShowDialog();
+
+        void AddLicense(string title, string resource)
+        {
+            using var stream = typeof(MainWindow).Assembly.GetManifestResourceStream(resource);
+            if (stream is null)
+                return;
+            using var reader = new StreamReader(stream);
+            tabs.Items.Add(new TabItem { Header = title, Content = new TextBox
+            {
+                Text = reader.ReadToEnd(), IsReadOnly = true, TextWrapping = TextWrapping.Wrap,
+                VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Padding = new Thickness(8)
+            } });
+        }
     }
 
     private void GeneralOptionsChanged(object sender, RoutedEventArgs e)

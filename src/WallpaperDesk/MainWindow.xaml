@@ -229,13 +229,21 @@
                     </ComboBox>
                 </StackPanel>
             </TabItem>
-            <TabItem Header="{DynamicResource Ui.About}">
+            <TabItem x:Name="AboutTab" Header="{DynamicResource Ui.About}">
                 <StackPanel Margin="24">
                     <TextBlock Text="{DynamicResource Ui.About}" Style="{StaticResource PageTitle}" />
-                    <TextBlock Text="WallpaperDesk" FontSize="19" FontWeight="SemiBold" />
-                    <TextBlock x:Name="VersionLabel" Margin="0,4,0,12" />
-                    <TextBlock Text="{DynamicResource Ui.AboutDescription}" TextWrapping="Wrap" Margin="0,0,0,12" />
-                    <TextBlock Text="{DynamicResource Ui.License}" />
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
+                        <Image x:Name="AboutIcon" Width="64" Height="64" Margin="0,0,16,0" Loaded="LoadAboutIcon" />
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="WallpaperDesk" FontSize="23" FontWeight="SemiBold" />
+                            <TextBlock x:Name="VersionLabel" Margin="0,4,0,0" />
+                        </StackPanel>
+                    </StackPanel>
+                    <TextBlock Text="{DynamicResource Ui.AboutDescription}" TextWrapping="Wrap" Margin="0,0,0,16" />
+                    <TextBlock Text="{DynamicResource Ui.Developer}" Margin="0,0,0,5" />
+                    <TextBlock Text="Copyright © 2026 D. Kim" Margin="0,0,0,14" />
+                    <Button x:Name="LicenseButton" Content="{DynamicResource Ui.License}"
+                            HorizontalAlignment="Left" Click="ShowLicenses" />
                 </StackPanel>
             </TabItem>
         </TabControl>

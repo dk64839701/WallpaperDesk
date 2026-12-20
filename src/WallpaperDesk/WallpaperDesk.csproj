@@ -11,15 +11,23 @@
     <Version>1.0.0</Version>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <Product>WallpaperDesk</Product>
-    <Company>WallpaperDesk contributors</Company>
+    <Company>D. Kim</Company>
+    <Authors>D. Kim</Authors>
     <Description>Desktop wallpaper rotation, clock, and calendar for Windows</Description>
-    <Copyright>Copyright (c) 2026 WallpaperDesk contributors</Copyright>
+    <Copyright>Copyright © 2026 D. Kim</Copyright>
     <ApplicationIcon>Assets/WallpaperDesk.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
     <Using Remove="System.Windows.Forms" />
     <Using Remove="System.Drawing" />
     <Resource Include="Assets/WallpaperDesk.ico" />
+    <AssemblyMetadata Include="Developer" Value="D. Kim" />
+    <AssemblyMetadata Include="Publisher" Value="D. Kim" />
+    <EmbeddedResource Include="../../LICENSE" LogicalName="WallpaperDesk.License.txt" />
+    <EmbeddedResource Include="$(DotNetLicenseFile)" LogicalName="WallpaperDesk.DotNetLicense.txt"
+                      Condition="'$(DotNetLicenseFile)' != ''" />
+    <EmbeddedResource Include="$(DotNetNoticesFile)" LogicalName="WallpaperDesk.DotNetNotices.txt"
+                      Condition="'$(DotNetNoticesFile)' != ''" />
     <InternalsVisibleTo Include="WallpaperDesk.Checks" />
   </ItemGroup>
 </Project>

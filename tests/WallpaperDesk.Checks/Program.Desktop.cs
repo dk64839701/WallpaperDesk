@@ -214,8 +214,12 @@ internal static partial class Program
             SendInputs([new NativeInput { MouseFlags = 2 }]);
             WaitFor(() => widget.IsDragging, TimeSpan.FromSeconds(1));
             Require(widget.IsDragging, "unlocked widget accepts a drag");
-            Require(SetCursorPos(start.X + 44, start.Y + 18), "move cursor during desktop drag");
-            WaitFor(() => widget.Bounds.Left == end.X && widget.Bounds.Top == end.Y, TimeSpan.FromSeconds(1));
+            for (int step = 1; step <= 4; step++)
+            {
+                Require(SetCursorPos(start.X + 11 * step, start.Y + 18 * step / 4), "move cursor during desktop drag");
+                WaitFor(() => widget.Bounds.Left == before.Left + 11 * step, TimeSpan.FromMilliseconds(300));
+            }
+            WaitFor(() => widget.Bounds.Left == end.X && widget.Bounds.Top == end.Y, TimeSpan.FromSeconds(2));
             Require(widget.Bounds.Left == end.X && widget.Bounds.Top == end.Y, "desktop drag moves the widget");
         }
         finally
