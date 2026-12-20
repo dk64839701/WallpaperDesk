@@ -14,6 +14,20 @@ internal static partial class Program
     {
         if (args is ["--desktop-wind"])
             return CheckDesktopWinD();
+        if (args is ["--system-shell"])
+            return CheckSystemShell();
+        if (args is ["--preview-host", var previewExecutable])
+            return CheckPreviewHost(previewExecutable);
+        if (args is ["--system-restored", var systemDirectory])
+        {
+            VerifySystemRestored(systemDirectory);
+            return 0;
+        }
+        if (args is ["--instance-activate" or "--instance-quiet" or "--instance-new", var instanceScope])
+        {
+            using var lease = SingleInstance.Acquire(instanceScope, args[0] == "--instance-activate", () => { });
+            return (lease is not null) == (args[0] == "--instance-new") ? 0 : 1;
+        }
         if (args is ["--widgets-restored", var widgetDirectory])
         {
             VerifyRestoredWidgets(widgetDirectory);
@@ -39,7 +53,9 @@ internal static partial class Program
             CheckWidgetCalendar();
             CheckMonitorGeometry();
             CheckWidgetSettings(Path.Combine(root, "widgets"));
-            Console.WriteLine("PASS: Phase 1 and Phase 2 checks complete.");
+            CheckSystemSettings(Path.Combine(root, "system"));
+            CheckSingleInstance();
+            Console.WriteLine("PASS: Phase 1, Phase 2 and Phase 3 checks complete.");
             return 0;
         }
         finally

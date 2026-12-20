@@ -1,5 +1,6 @@
 using System.IO;
 using System.Runtime.InteropServices;
+using System.Text;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Interop;
@@ -183,7 +184,7 @@ internal static partial class Program
             Require(visibleText.Length > 0 && visibleText.All(block => block.Foreground is SolidColorBrush brush && brush.Color.R > 170),
                 $"dark-theme titles and hints use a light foreground on {tab.Header}");
         }
-        Require(tabs.Length == 5 && tabs.All(tab => tab.Foreground is SolidColorBrush brush && brush.Color.R > 170),
+        Require(tabs.Length == 7 && tabs.All(tab => tab.Foreground is SolidColorBrush brush && brush.Color.R > 170),
             "left navigation uses the same readable dark foreground");
     }
 
@@ -233,8 +234,18 @@ internal static partial class Program
         foreach (var window in windows)
         {
             var hit = HitAtCenter(window);
-            Console.WriteLine($"  {window.Panel} on {window.Display.Name} ({window.PixelsPerDip:P0}): visible={IsWindowVisible(window.Handle)}, widget hit={hit == window.Handle}, cover hit={hit == cover}");
+            var bounds = window.Bounds;
+            Console.WriteLine($"  {window.Panel} on {window.Display.Name} ({window.PixelsPerDip:P0}): "
+                + $"bounds=({bounds.Left},{bounds.Top},{bounds.Width},{bounds.Height}), "
+                + $"visible={IsWindowVisible(window.Handle)}, minimized={IsIconic(window.Handle)}, "
+                + $"widget hit={hit == window.Handle}, cover hit={hit == cover}, hit class={ClassName(hit)}");
         }
+    }
+
+    private static string ClassName(nint handle)
+    {
+        var name = new StringBuilder(256);
+        return GetClassName(handle, name, name.Capacity) > 0 ? name.ToString() : "-";
     }
 
     private static nint HitAtCenter(WidgetWindow window) => WindowFromPoint(Center(window));
@@ -267,6 +278,9 @@ internal static partial class Program
 
     [DllImport("user32.dll")]
     private static extern nint WindowFromPoint(ScreenPoint point);
+
+    [DllImport("user32.dll", EntryPoint = "GetClassNameW", CharSet = CharSet.Unicode, ExactSpelling = true)]
+    private static extern int GetClassName(nint window, StringBuilder name, int capacity);
 
     [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]

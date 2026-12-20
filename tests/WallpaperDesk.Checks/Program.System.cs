@@ -1,0 +1,211 @@
+using System.Diagnostics;
+using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Interop;
+using System.Windows.Media;
+using System.Windows.Threading;
+using Microsoft.Win32;
+using WallpaperDesk;
+
+internal static partial class Program
+{
+    private static void CheckSystemSettings(string directory)
+    {
+        var store = new SettingsStore(directory);
+        var widgetOptions = new WidgetSettings { ShowClock = true, ShowCalendar = true }
+            .WithLocation(WidgetPanel.Calendar, "MONITOR", new WidgetLocation(0.25, 0.5));
+        store.Save(new AppSettings { Widgets = widgetOptions, RunAtLogin = true, IntervalValue = 13 });
+        var window = new MainWindow(directory);
+        try
+        {
+            Control<ComboBox>(window, "LanguageBox").SelectedIndex = (int)AppLanguage.English;
+            Control<ComboBox>(window, "ThemeBox").SelectedIndex = (int)AppTheme.Dark;
+            Control<CheckBox>(window, "StartInTrayBox").IsChecked = true;
+            window.ToggleWidgets();
+            Require((string)window.FindResource("Ui.Home") == "Home"
+                && (string)Control<ComboBox>(window, "CalendarFirstDay").Items[1] == "Monday",
+                "changing language updates window resources and calendar options");
+        }
+        finally
+        {
+            window.Close();
+        }
+        Require(RunChild("--system-restored", directory) == 0, "Phase 3 settings and existing widget positions survive process restart");
+        Require(LoginStartup.BuildCommand(@"C:\My Apps\WallpaperDesk.exe") == "\"C:\\My Apps\\WallpaperDesk.exe\" --startup",
+            "quote absolute startup paths and target the Windows GUI executable");
+        Console.WriteLine("PASS: Phase 3 preferences persist without replacing wallpaper or widget settings.");
+    }
+
+    private static void VerifySystemRestored(string directory)
+    {
+        var saved = new SettingsStore(directory).Load().Settings;
+        Require(saved.RunAtLogin && saved.StartInTray && saved.WidgetsHidden && saved.Language == AppLanguage.English
+            && saved.Theme == AppTheme.Dark && saved.IntervalValue == 13 && saved.Widgets.ShowClock && saved.Widgets.ShowCalendar
+            && saved.Widgets.Location(WidgetPanel.Calendar, "MONITOR") == new WidgetLocation(0.25, 0.5),
+            "restore startup, tray, localization and theme without losing earlier preferences");
+        var window = new MainWindow(directory);
+        try
+        {
+            Require(window.StartsInTray && window.SelectedTheme == AppTheme.Dark && window.Ui.Language == AppLanguage.English
+                && Control<CheckBox>(window, "LoginStartupBox").IsChecked == true,
+                "startup reads general preferences");
+            var moment = new DateTime(2026, 12, 20, 18, 28, 5);
+            Require(WidgetCalendar.FormatDate(moment, WidgetDateFormat.Full, window.Ui) == "Sunday, December 20, 2026"
+                && WidgetCalendar.FormatDate(moment, WidgetDateFormat.IsoWeekday, window.Ui) == "2026-12-20 (일)"
+                && WidgetCalendar.FormatClock(moment, false, true, window.Ui) == "6:28:05 PM",
+                "English localization preserves the explicit Korean ISO weekday format");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    private static void CheckSingleInstance()
+    {
+        var scope = SingleInstance.CurrentUserScope + ".Checks." + Guid.NewGuid().ToString("N");
+        using var activation = new ManualResetEventSlim();
+        using (var primary = SingleInstance.Acquire(scope, false, activation.Set))
+        {
+            Require(primary is not null, "first process owns the session mutex");
+            Require(RunChild("--instance-activate", scope) == 0
+                && activation.Wait(TimeSpan.FromSeconds(3)), "duplicate launch activates the existing instance");
+            activation.Reset();
+            Require(RunChild("--instance-quiet", scope) == 0
+                && !activation.Wait(TimeSpan.FromMilliseconds(250)), "duplicate login launch leaves the settings window hidden");
+        }
+        Require(RunChild("--instance-new", scope) == 0, "a new launch succeeds after exit");
+        Console.WriteLine("PASS: duplicate processes are rejected, activation is delivered, and exit releases the instance.");
+    }
+
+    private static int CheckSystemShell()
+    {
+        if (WidgetNative.GetShellWindow() == 0)
+        {
+            Console.WriteLine("SKIP: no Explorer desktop in this Windows session.");
+            return 2;
+        }
+        var directory = Path.Combine(Path.GetTempPath(), $"WallpaperDesk.ShellCheck-{Guid.NewGuid():N}");
+        var registryPath = @"Software\WallpaperDesk.Checks." + Guid.NewGuid().ToString("N");
+        Directory.CreateDirectory(directory);
+        try
+        {
+            return CheckSystemShell(directory, registryPath);
+        }
+        finally
+        {
+            Registry.CurrentUser.DeleteSubKeyTree(registryPath, throwOnMissingSubKey: false);
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    private static int CheckSystemShell(string directory, string registryPath)
+    {
+        var photos = Directory.CreateDirectory(Path.Combine(directory, "photos")).FullName;
+        CheckImages(photos);
+        var store = new SettingsStore(directory);
+        store.Save(new AppSettings
+        {
+            PhotoFolders = [photos], IntervalValue = 1, IntervalUnit = IntervalUnit.Seconds, StartInTray = true,
+            Order = PhotoOrder.Sequential
+        });
+        var registration = new LoginStartup(registryPath);
+        var applied = new List<string>();
+        var instanceScope = SingleInstance.CurrentUserScope + ".ShellCheck." + Guid.NewGuid().ToString("N");
+        var application = new App(() => new MainWindow(directory, (prepared, _) => applied.Add(prepared.Path), registration),
+            instanceScope);
+        application.InitializeComponent();
+        Exception? failure = null;
+        application.Startup += (_, _) => application.Dispatcher.BeginInvoke(DispatcherPriority.Background, () =>
+        {
+            var window = application.MainWindow as MainWindow;
+            try
+            {
+                Require(window is not null, "App created its own settings window");
+                ExerciseShell(window!, store, applied, registration, instanceScope);
+            }
+            catch (Exception error)
+            {
+                failure = error;
+            }
+            finally
+            {
+                if (window is not null)
+                    window.CloseForExit();
+                else
+                    application.Shutdown(1);
+            }
+        });
+        int result = application.Run();
+        if (failure is not null)
+            throw new InvalidOperationException("Windows shell check failed.", failure);
+        Require(result == 0, "full exit terminates the application dispatcher");
+        Require(RunChild("--instance-new", instanceScope) == 0, "full exit releases the application's instance guard");
+        Console.WriteLine("PASS: real Explorer session tray startup, close/reopen, background rotation, themes, isolated HKCU registration, and application exit.");
+        return 0;
+    }
+
+    private static void ExerciseShell(MainWindow window, SettingsStore store, List<string> applied, LoginStartup registration,
+        string instanceScope)
+    {
+        Require(window.StartsInTray && !window.IsVisible && new WindowInteropHelper(window).Handle != 0,
+            "the tray starts with a hidden settings window");
+        WaitFor(() => applied.Count > 0, TimeSpan.FromSeconds(5));
+        Require(applied.Count > 0 && store.Load().Settings.LastPhoto is not null, "wallpaper timer runs when launched hidden");
+        Require(RunChild("--instance-activate", instanceScope) == 0, "duplicate launch is rejected");
+        WaitFor(() => window.IsVisible, TimeSpan.FromSeconds(3));
+        Require(window.IsVisible, "duplicate launch reopens the existing settings window");
+        Control<CheckBox>(window, "DateVisible").IsChecked = true;
+        Require(Application.Current.Windows.OfType<WidgetWindow>().Any(), "setting shows desktop widgets");
+        window.ToggleWidgets();
+        Require(!Application.Current.Windows.OfType<WidgetWindow>().Any() && store.Load().Settings.Widgets.ShowDate,
+            "global hide preserves individual widget preferences");
+        window.ToggleWidgets();
+        Require(Application.Current.Windows.OfType<WidgetWindow>().Any(), "global show restores enabled widgets");
+        Control<ComboBox>(window, "ThemeBox").SelectedIndex = (int)AppTheme.Dark;
+        Require(window.Background is SolidColorBrush { Color.R: < 80 }, "explicit dark theme updates the visible window");
+        Control<ComboBox>(window, "ThemeBox").SelectedIndex = (int)AppTheme.Light;
+        Require(window.Background is SolidColorBrush { Color.R: > 170 }, "explicit light theme updates the visible window");
+        Control<ComboBox>(window, "ThemeBox").SelectedIndex = (int)AppTheme.System;
+        Control<CheckBox>(window, "LoginStartupBox").IsChecked = true;
+        Require(registration.ReadCommand()?.EndsWith(" " + LoginStartup.StartupArgument, StringComparison.Ordinal) == true
+            && store.Load().Settings.RunAtLogin, "enable writes our command and preference to the isolated registration");
+        Control<CheckBox>(window, "LoginStartupBox").IsChecked = false;
+        Require(registration.ReadCommand() is null && !store.Load().Settings.RunAtLogin,
+            "disable removes only our registration and saves its preference");
+        window.Close();
+        var count = applied.Count;
+        Require(!window.IsVisible, "closing Settings returns to the tray");
+        WaitFor(() => applied.Count > count, TimeSpan.FromSeconds(5));
+        Require(applied.Count > count, "background rotation continues after Settings closes");
+        window.OpenSettings();
+        Require(window.IsVisible, "can reopen the same settings window");
+    }
+
+    private static int CheckPreviewHost(string executable)
+    {
+        using var primary = SingleInstance.Acquire(SingleInstance.CurrentUserScope, false, () => { });
+        if (primary is null)
+        {
+            Console.WriteLine("SKIP: a real WallpaperDesk instance already owns the production mutex.");
+            return 2;
+        }
+        var start = new ProcessStartInfo(Path.GetFullPath(executable)) { UseShellExecute = false };
+        start.ArgumentList.Add(LoginStartup.StartupArgument);
+        foreach (var key in start.Environment.Keys.Where(key => key.StartsWith("DOTNET_ROOT", StringComparison.OrdinalIgnoreCase)).ToArray())
+            start.Environment.Remove(key);
+        using var process = Process.Start(start) ?? throw new InvalidOperationException("Could not start the preview executable.");
+        if (!process.WaitForExit(10_000))
+        {
+            process.CloseMainWindow();
+            process.WaitForExit(1_000);
+            if (!process.HasExited)
+                process.Kill();
+            throw new InvalidOperationException("The preview duplicate did not exit.");
+        }
+        Require(process.ExitCode == 0, "preview apphost found the local runtime and exited quietly as a duplicate login launch");
+        Console.WriteLine("PASS: preview GUI EXE launches without DOTNET_ROOT and honors the production single-instance guard.");
+        return 0;
+    }
+}

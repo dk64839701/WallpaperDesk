@@ -21,7 +21,8 @@ internal sealed class WidgetWindow : Window
     private readonly Grid calendarGrid = new();
     private readonly StackPanel calendarActions = new() { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center };
     private readonly TextBlock grip = new() { Text = "⠿", Cursor = Cursors.SizeAll, HorizontalAlignment = HorizontalAlignment.Center,
-        ToolTip = "마우스로 끌어 위젯 이동", FontSize = 16 };
+        FontSize = 16 };
+    private UiText ui = new(AppLanguage.Korean);
     private bool locked = true;
     private (ScreenPoint Cursor, WidgetPoint Origin)? drag;
     private (DateOnly Today, DateOnly Month, DayOfWeek Start)? renderedCalendar;
@@ -38,7 +39,6 @@ internal sealed class WidgetWindow : Window
     {
         Panel = panel;
         Display = display;
-        Title = panel == WidgetPanel.DateClock ? "WallpaperDesk 날짜 및 시계" : "WallpaperDesk 달력";
         ShowActivated = false;
         ShowInTaskbar = false;
         WindowStyle = WindowStyle.None;
@@ -57,6 +57,7 @@ internal sealed class WidgetWindow : Window
         frame.Child = body;
         viewport.Child = frame;
         Content = viewport;
+        SetLanguage(ui);
 
         frame.PreviewMouseLeftButtonDown += BeginDrag;
         frame.PreviewMouseMove += MoveDrag;
@@ -69,11 +70,10 @@ internal sealed class WidgetWindow : Window
         var panel = new StackPanel();
         panel.Children.Add(monthTitle);
         panel.Children.Add(calendarActions);
-        foreach (var (label, name, delta) in new[] { ("‹", "이전 달", -1), ("이번 달", "현재 달로 돌아가기", 0), ("›", "다음 달", 1) })
+        foreach (int delta in new[] { -1, 0, 1 })
         {
-            var button = new Button { Content = label, ToolTip = name, Focusable = false,
+            var button = new Button { Tag = delta, Focusable = false,
                 FontSize = 13, Padding = new Thickness(6, 1, 6, 1), Margin = new Thickness(2, 3, 2, 5) };
-            AutomationProperties.SetName(button, name);
             button.Click += (_, _) => navigate(delta);
             calendarActions.Children.Add(button);
         }
@@ -100,6 +100,22 @@ internal sealed class WidgetWindow : Window
         }
         panel.Children.Add(calendarGrid);
         return panel;
+    }
+
+    internal void SetLanguage(UiText text)
+    {
+        ui = text;
+        Title = "WallpaperDesk · " + ui[Panel == WidgetPanel.DateClock ? "DateClock" : "Calendar"];
+        grip.ToolTip = ui["DragWidget"];
+        foreach (var button in calendarActions.Children.OfType<Button>())
+        {
+            int delta = (int)button.Tag;
+            var name = ui[delta < 0 ? "PreviousMonth" : delta > 0 ? "NextMonth" : "ThisMonth"];
+            button.Content = delta < 0 ? "‹" : delta > 0 ? "›" : name;
+            button.ToolTip = name;
+            AutomationProperties.SetName(button, name);
+        }
+        renderedCalendar = null;
     }
 
     internal void ApplyAppearance(WidgetSettings options)
@@ -154,9 +170,9 @@ internal sealed class WidgetWindow : Window
         if (Panel == WidgetPanel.DateClock)
         {
             if (settings.ShowClock)
-                SetText(clockReadout, WidgetCalendar.FormatClock(now, settings.Use24Hour, settings.ShowSeconds));
+                SetText(clockReadout, WidgetCalendar.FormatClock(now, settings.Use24Hour, settings.ShowSeconds, ui));
             if (settings.ShowDate)
-                SetText(dateReadout, WidgetCalendar.FormatDate(now, settings.DateFormat));
+                SetText(dateReadout, WidgetCalendar.FormatDate(now, settings.DateFormat, ui));
             return;
         }
 
@@ -165,8 +181,8 @@ internal sealed class WidgetWindow : Window
         if (renderedCalendar == state)
             return;
         renderedCalendar = state;
-        monthTitle.Text = month.ToString("yyyy년 M월", WidgetCalendar.Culture);
-        var names = WidgetCalendar.Culture.DateTimeFormat.AbbreviatedDayNames;
+        monthTitle.Text = WidgetCalendar.FormatMonth(month, ui);
+        var names = ui.Culture.DateTimeFormat.AbbreviatedDayNames;
         for (int index = 0; index < weekdays.Length; index++)
             weekdays[index].Text = names[((int)settings.FirstDayOfWeek + index) % 7];
 
@@ -176,11 +192,11 @@ internal sealed class WidgetWindow : Window
             var (cell, label) = days[index];
             var day = values[index];
             var current = day == today.Day && today.Year == month.Year && today.Month == month.Month;
-            label.Text = day?.ToString(WidgetCalendar.Culture) ?? "";
+            label.Text = day?.ToString(ui.Culture) ?? "";
             label.FontWeight = current ? FontWeights.Bold : FontWeights.Normal;
             cell.Background = current ? highlight : Brushes.Transparent;
             cell.BorderBrush = current ? Foreground : Brushes.Transparent;
-            AutomationProperties.SetName(cell, current ? $"오늘 {day}일" : "");
+            AutomationProperties.SetName(cell, current ? ui.Format("TodayCell", day!.Value) : "");
         }
     }
 

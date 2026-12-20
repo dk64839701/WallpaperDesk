@@ -29,21 +29,24 @@ public partial class MainWindow : Window
     }
 
     internal MainWindow(string dataDirectory,
-        Action<DesktopWallpaper.PreparedPhoto, WallpaperPosition>? applyWallpaper = null)
+        Action<DesktopWallpaper.PreparedPhoto, WallpaperPosition>? applyWallpaper = null, LoginStartup? loginStartup = null)
     {
         store = new SettingsStore(dataDirectory);
         desktop = new DesktopWallpaper(Path.Combine(dataDirectory, "image-cache"));
         this.applyWallpaper = applyWallpaper ?? desktop.Apply;
+        this.loginStartup = loginStartup ?? new LoginStartup();
         widgets = new DesktopWidgets(WidgetPositionCommitted);
         InitializeComponent();
         var loaded = store.Load();
         settings = loaded.Settings with { Widgets = loaded.Settings.Widgets.EnsureFrame() };
         history = new PhotoHistory(settings.LastPhoto);
+        ApplyLanguage();
         UpdateControls();
         InitializeWidgetControls();
+        UpdateGeneralControls();
         timer.Tick += TimerTick;
         if (loaded.Recovered)
-            Status.Text = "설정 파일을 읽을 수 없어 백업 또는 기본 설정을 불러왔습니다.";
+            Status.Text = Ui["Recovered"];
         ResetTimer();
     }
 
@@ -70,11 +73,11 @@ public partial class MainWindow : Window
 
     private void UpdateHome()
     {
-        CurrentPhoto.Text = history.Current is { } path ? $"최근 적용한 사진  ·  {path}" : "아직 적용한 사진이 없습니다.";
-        PreviousButton.IsEnabled = !busy && history.Entries(-1).Any();
-        NextButton.IsEnabled = !busy && settings.PhotoFolders.Length > 0;
+        CurrentPhoto.Text = history.Current is { } path ? Ui.Format("RecentPhoto", path) : Ui["NoRecentPhoto"];
+        PreviousButton.IsEnabled = CanGoBack;
+        NextButton.IsEnabled = CanGoNext;
         LocationButton.IsEnabled = history.Current is not null;
-        PauseButton.Content = settings.Paused ? "자동 변경 재개" : "일시 중지";
+        PauseButton.Content = Ui[settings.Paused ? "Resume" : "Pause"];
     }
 
     private bool Save(AppSettings updated)
@@ -90,7 +93,7 @@ public partial class MainWindow : Window
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            Status.Text = $"설정을 저장할 수 없습니다. {error.Message}";
+            Status.Text = Ui.Format("SaveSettingsError", error.Message);
             return false;
         }
     }
@@ -119,9 +122,9 @@ public partial class MainWindow : Window
             ArmTimer();
     }
 
-    private async Task ChangePhotoAsync(bool previous)
+    internal async Task ChangePhotoAsync(bool previous)
     {
-        if (busy)
+        if (busy || closing)
             return;
         var snapshot = settings;
         busy = true;
@@ -151,7 +154,7 @@ public partial class MainWindow : Window
                 catch (Exception error) when (error is IOException or UnauthorizedAccessException
                     or NotSupportedException or FileFormatException or COMException or InvalidOperationException or ArgumentException)
                 {
-                    lastError = $"사진을 읽을 수 없습니다. {Path.GetFileName(path)} · {error.Message}";
+                    lastError = Ui.Format("PhotoReadError", Path.GetFileName(path), error.Message);
                     continue;
                 }
 
@@ -169,7 +172,7 @@ public partial class MainWindow : Window
                 catch (Exception error) when (error is COMException or UnauthorizedAccessException or InvalidCastException)
                 {
                     DesktopWallpaper.Discard(photo);
-                    Status.Text = $"Windows에서 배경화면을 적용하지 못했습니다. {error.Message}";
+                    Status.Text = Ui.Format("WallpaperError", error.Message);
                     return;
                 }
 
@@ -179,13 +182,13 @@ public partial class MainWindow : Window
                     history.MoveTo(index);
                 desktop.CleanStaleConversions(photo);
                 if (Save(settings with { LastPhoto = path }))
-                    Status.Text = unavailable > 0 ? $"사용할 수 없는 사진 폴더 {unavailable}개를 건너뛰었습니다." : "";
+                    Status.Text = unavailable > 0 ? Ui.Format("SkippedFolders", unavailable) : "";
                 return;
             }
 
-            Status.Text = lastError ?? (previous ? "사용 가능한 이전 사진이 없습니다."
-                : unavailable > 0 ? $"사용할 수 없는 사진 폴더가 {unavailable}개 있습니다."
-                : paths.Length == 0 ? "선택한 폴더에 지원하는 사진이 없습니다." : "표시할 다른 사진이 없습니다.");
+            Status.Text = lastError ?? (previous ? Ui["NoPrevious"]
+                : unavailable > 0 ? Ui.Format("UnavailableFolders", unavailable)
+                : Ui[paths.Length == 0 ? "EmptyFolders" : "NoOtherPhoto"]);
         }
         finally
         {
@@ -199,7 +202,9 @@ public partial class MainWindow : Window
     private async void PreviousClick(object sender, RoutedEventArgs e) => await ChangePhotoAsync(previous: true);
     private async void NextClick(object sender, RoutedEventArgs e) => await ChangePhotoAsync(previous: false);
 
-    private void PauseClick(object sender, RoutedEventArgs e)
+    private void PauseClick(object sender, RoutedEventArgs e) => TogglePause();
+
+    internal void TogglePause()
     {
         if (Save(settings with { Paused = !settings.Paused }))
         {
@@ -212,7 +217,7 @@ public partial class MainWindow : Window
     {
         if (history.Current is not { } path || !File.Exists(path))
         {
-            Status.Text = "최근 사진이 이동되었거나 삭제되었습니다.";
+            Status.Text = Ui["MovedPhoto"];
             return;
         }
         try
@@ -223,7 +228,7 @@ public partial class MainWindow : Window
         }
         catch (System.ComponentModel.Win32Exception error)
         {
-            Status.Text = $"파일 위치를 열 수 없습니다. {error.Message}";
+            Status.Text = Ui.Format("OpenLocationError", error.Message);
         }
     }
 
@@ -234,7 +239,7 @@ public partial class MainWindow : Window
         if (!int.TryParse(IntervalValue.Text, NumberStyles.None, CultureInfo.InvariantCulture, out var value)
             || value is < 1 or > AppSettings.MaxInterval)
         {
-            Status.Text = $"변경 간격에 1~{AppSettings.MaxInterval} 사이의 정수를 입력하세요.";
+            Status.Text = Ui.Format("InvalidInterval", AppSettings.MaxInterval);
             return;
         }
         if (Save(settings with { IntervalValue = value, IntervalUnit = (IntervalUnit)IntervalUnitBox.SelectedIndex }))
@@ -264,7 +269,7 @@ public partial class MainWindow : Window
         }
         catch (Exception error) when (error is COMException or UnauthorizedAccessException or InvalidCastException)
         {
-            Status.Text = $"Windows에서 표시 방식을 적용하지 못했습니다. {error.Message}";
+            Status.Text = Ui.Format("PositionError", error.Message);
         }
     }
 
@@ -282,10 +287,10 @@ public partial class MainWindow : Window
         int index = Folders.SelectedIndex;
         if (replace && index < 0)
         {
-            Status.Text = "변경할 폴더를 선택하세요.";
+            Status.Text = Ui["ChooseReplace"];
             return;
         }
-        var dialog = new OpenFolderDialog { Multiselect = !replace, Title = "사진 폴더 선택" };
+        var dialog = new OpenFolderDialog { Multiselect = !replace, Title = Ui["PickFolder"] };
         if (dialog.ShowDialog(this) != true)
             return;
         var folders = settings.PhotoFolders.ToList();
@@ -301,7 +306,7 @@ public partial class MainWindow : Window
         int index = Folders.SelectedIndex;
         if (index < 0)
         {
-            Status.Text = "제거할 폴더를 선택하세요.";
+            Status.Text = Ui["ChooseRemove"];
             return;
         }
         SetFolders(settings.PhotoFolders.Where((_, folderIndex) => folderIndex != index).ToArray());

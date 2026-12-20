@@ -12,10 +12,16 @@ dotnet run --project tests/WallpaperDesk.Checks -c Release
 dotnet run --project src/WallpaperDesk -c Release
 ```
 
-이 작업 폴더에 SDK를 로컬로 풀어 둔 경우, 빌드한 프로그램을 다음과 같이 실행할 수 있습니다.
+이 작업 폴더에는 프로젝트 내부의 .NET 10을 찾도록 게시한 Phase 3 검수용 EXE가 있습니다. Phase 2 창이 열려 있으면 닫고 아래 EXE를 실행합니다. 기존 사용자 설정은 같은 위치에서 복원됩니다.
 
 ```powershell
-.\.tools\dotnet\dotnet.exe .\src\WallpaperDesk\bin\Release\net10.0-windows\WallpaperDesk.dll
+.\artifacts\phase3\preview\WallpaperDesk.exe
+```
+
+같은 경로에 로컬 .NET 기반 검수용 EXE를 다시 게시하는 명령입니다.
+
+```powershell
+.\.tools\dotnet\dotnet.exe publish src/WallpaperDesk -c Release --artifacts-path artifacts/phase3 -o artifacts/phase3/preview '-p:AppHostRelativeDotNet=../../../.tools/dotnet'
 ```
 
 ## Phase 1 사용 방법
@@ -37,6 +43,12 @@ JPG, JPEG, PNG, BMP는 원본 경로를 사용합니다. WebP는 Windows의 WebP
 
 날짜, 시계, 달력은 기본 설정에서 꺼져 있습니다. 표시 여부와 모양, 모니터별 위치, 잠금은 다음 실행에 복원됩니다. 모니터별 위치는 작업 영역 기준 비율로 기록하며 분리된 모니터의 위치도 보관합니다. 기존 개별 위치를 통합할 때는 사용 중이던 시계 위치를 우선 적용하고, 시계가 꺼져 있고 날짜가 켜져 있었다면 날짜 위치를 우선 적용합니다. 달력은 독립 위치를 그대로 이전하고 실행 시 현재 달을 표시합니다.
 
+## Phase 3 시스템 통합
+
+- **일반 설정**에서 **Windows 로그인 시 실행**, **시작할 때 시스템 트레이에서 실행**, **언어**, **테마**를 설정합니다. 로그인 자동 실행은 현재 Windows 사용자에게만 등록되며 관리자 권한이 필요 없습니다. Windows의 시작 앱 설정에서도 실행이 허용되어 있어야 합니다.
+- 설정 창의 닫기 버튼을 누르면 트레이에서 계속 실행됩니다. 트레이에서 설정 열기, 이전·다음 배경화면, 자동 변경 일시 중지·재개, 위젯 표시·숨기기 및 종료를 사용할 수 있습니다. 위젯 전체 숨김은 개별 위젯의 표시 설정과 위치를 유지합니다.
+- 같은 사용자 세션에서 실행 파일을 다시 열면 기존 설정 창을 요청합니다. 종료하려면 트레이 메뉴의 **종료**를 선택합니다.
+
 ## 검증
 
 자동 검사에서는 새 프로세스의 설정 복원, 저장 중단을 모사한 임시 파일, JSON 손상 후 백업 복구, 사진 목록과 변경 이력, 이미지 디코딩을 확인합니다. WPF 타이머와 이동 버튼 검사에는 동작을 기록하는 배경화면 적용 함수를 사용합니다. 실제 바탕화면 표시와 외부 모니터 동작은 대화형 Windows 세션에서 검증합니다.
@@ -48,5 +60,7 @@ dotnet run --project tests/WallpaperDesk.Checks -c Release -- --desktop-wind
 ```
 
 Windows 11의 모니터 2대(각 100% 배율)에서 Win+D 표시, 모니터별 끌기·기본 위치 복원, 숨기기 후 위치 복원, 잠금 시 클릭 통과, 모든 메뉴의 어두운 테마를 확인했습니다. 같은 검사에서 배경화면 적용을 기록하는 테스트 어댑터로 사진 변경이 위젯 위치를 바꾸지 않는 것도 확인했습니다.
+
+Phase 3 자동 검사는 일반 설정 재실행 복원, 기존 위젯 위치 보존, 별도 프로세스 중복 방지와 기존 인스턴스 활성화 신호를 확인합니다. 대화형 Windows 세션의 `--system-shell` 검사는 숨김 시작과 설정 창 다시 열기, 백그라운드 자동 변경, 위젯 숨김·복원, 테마 전환, 테스트용 HKCU 키 등록·삭제와 프로세스 종료를 확인합니다. Phase 3 적용 후에도 실제 모니터 2대에서 Win+D와 위젯 위치 복원 검사를 통과했습니다. 로그인 자동 실행은 Windows 로그아웃 및 재로그인에서 확인합니다.
 
 진행 중인 기능과 실제 Windows에서 확인할 항목은 [TODO.md](TODO.md)에 기록합니다.

@@ -1,14 +1,31 @@
 using System.IO;
+using System.ComponentModel;
 using System.Windows;
+using System.Windows.Interop;
 
 namespace WallpaperDesk;
 
 public partial class App : Application
 {
+    private readonly Func<MainWindow> createWindow;
+    private readonly string instanceScope;
+    private SingleInstance? instance;
+    private TrayController? tray;
+
     static App()
     {
         // The apphost manifest sets this for EXE launches. Set it before WPF creates windows for DLL launches too.
         WidgetNative.SetProcessDpiAwarenessContext(-4); // DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2
+    }
+
+    public App() : this(() => new MainWindow(), SingleInstance.CurrentUserScope)
+    {
+    }
+
+    internal App(Func<MainWindow> createWindow, string instanceScope)
+    {
+        this.createWindow = createWindow;
+        this.instanceScope = instanceScope;
     }
 
     protected override void OnStartup(StartupEventArgs e)
@@ -16,14 +33,67 @@ public partial class App : Application
         base.OnStartup(e);
         try
         {
-            MainWindow = new MainWindow();
-            MainWindow.Show();
+            instance = SingleInstance.Acquire(instanceScope,
+                activateExisting: !e.Args.Contains(LoginStartup.StartupArgument, StringComparer.OrdinalIgnoreCase),
+                () => Dispatcher.BeginInvoke(() => (MainWindow as MainWindow)?.OpenSettings()));
+            if (instance is null)
+            {
+                Shutdown();
+                return;
+            }
+
+            var window = createWindow();
+            MainWindow = window;
+            ApplyTheme(this, window.SelectedTheme);
+            window.ThemeChanged += theme => ApplyTheme(this, theme);
+            window.Closed += (_, _) => Shutdown();
+            try
+            {
+                tray = new TrayController(window, window.CloseForExit);
+                window.EnableBackgroundMode();
+            }
+            catch (Win32Exception error)
+            {
+                window.ReportTrayUnavailable(error);
+            }
+
+            if (tray is not null && window.StartsInTray)
+            {
+                // A hidden settings HWND still receives display and power notifications.
+                new WindowInteropHelper(window).EnsureHandle();
+                window.StartWidgets();
+            }
+            else
+                window.Show();
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            MessageBox.Show($"설정 파일을 열 수 없습니다.\n{error.Message}", "WallpaperDesk",
+            var ui = new UiText(AppLanguage.Korean);
+            MessageBox.Show(ui.Format("ReadSettingsError", error.Message), "WallpaperDesk",
                 MessageBoxButton.OK, MessageBoxImage.Error);
             Shutdown(1);
         }
     }
+
+    protected override void OnSessionEnding(SessionEndingCancelEventArgs e)
+    {
+        (MainWindow as MainWindow)?.AllowClose();
+        base.OnSessionEnding(e);
+    }
+
+    protected override void OnExit(ExitEventArgs e)
+    {
+        tray?.Dispose();
+        instance?.Dispose();
+        base.OnExit(e);
+    }
+
+#pragma warning disable WPF0001 // WPF's built-in Fluent application theme.
+    internal static void ApplyTheme(Application application, AppTheme theme) => application.ThemeMode = theme switch
+    {
+        AppTheme.Light => ThemeMode.Light,
+        AppTheme.Dark => ThemeMode.Dark,
+        _ => ThemeMode.System
+    };
+#pragma warning restore WPF0001
 }

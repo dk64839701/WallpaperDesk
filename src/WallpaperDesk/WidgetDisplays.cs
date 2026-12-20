@@ -3,10 +3,7 @@ using static WallpaperDesk.WidgetNative;
 
 namespace WallpaperDesk;
 
-internal sealed record WidgetDisplay(string Id, string Name, Rect Bounds, Rect WorkArea, bool IsPrimary)
-{
-    public string Label => IsPrimary ? $"{Name} (주 모니터)" : Name;
-}
+internal sealed record WidgetDisplay(string Id, string Name, Rect Bounds, Rect WorkArea, bool IsPrimary);
 
 internal static class WidgetDisplays
 {

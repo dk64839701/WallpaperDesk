@@ -32,19 +32,21 @@ public partial class MainWindow
     protected override void OnContentRendered(EventArgs e)
     {
         base.OnContentRendered(e);
+        StartWidgets();
+    }
+
+    internal void StartWidgets()
+    {
         if (!widgetsStarted)
         {
             widgetsStarted = true;
             widgets.RefreshDisplays();
-            widgets.Apply(settings.Widgets);
+            ApplyWidgetVisibility();
         }
     }
 
     private void InitializeWidgetControls()
     {
-        var example = new DateTime(2026, 12, 20);
-        DateFormatBox.ItemsSource = Enum.GetValues<WidgetDateFormat>()
-            .Select(format => WidgetCalendar.FormatDate(example, format)).ToArray();
         WidgetTarget.SelectedIndex = (int)WidgetKind.Date;
         widgets.MonthChanged += UpdateMonthLabel;
         widgets.DisplaysChanged += UpdateMonitorChoices;
@@ -66,6 +68,10 @@ public partial class MainWindow
         CalendarVisible.IsChecked = options.ShowCalendar;
         Clock24Hour.IsChecked = options.Use24Hour;
         ClockSeconds.IsChecked = options.ShowSeconds;
+        var example = new DateTime(2026, 12, 20);
+        DateFormatBox.ItemsSource = Enum.GetValues<WidgetDateFormat>()
+            .Select(format => WidgetCalendar.FormatDate(example, format, Ui)).ToArray();
+        CalendarFirstDay.ItemsSource = Ui.Culture.DateTimeFormat.DayNames;
         DateFormatBox.SelectedIndex = (int)options.DateFormat;
         CalendarFirstDay.SelectedIndex = (int)options.FirstDayOfWeek;
         UpdateAppearance();
@@ -91,9 +97,9 @@ public partial class MainWindow
         var panel = WidgetTargetPanel;
         var frame = settings.Widgets.Frame(panel);
         var display = WidgetMonitor.SelectedValue as string;
-        var position = display is not null && settings.Widgets.Location(panel, display) is not null ? "저장된 위치" : "기본 위치";
-        var target = panel == WidgetPanel.DateClock ? "날짜와 시계는 함께 이동합니다." : "달력은 별도로 이동합니다.";
-        var action = frame.Locked ? "잠금 해제 후 바탕화면에서 끌 수 있습니다." : "바탕화면에서 끌어 옮기세요.";
+        var position = Ui[display is not null && settings.Widgets.Location(panel, display) is not null ? "SavedPosition" : "DefaultPosition"];
+        var target = Ui[panel == WidgetPanel.DateClock ? "GroupMoves" : "CalendarMoves"];
+        var action = Ui[frame.Locked ? "UnlockToMove" : "DragToMove"];
         WidgetPositionHint.Text = $"{position} · {target} {action}";
         ResetWidgetPosition.IsEnabled = display is not null;
     }
@@ -101,7 +107,11 @@ public partial class MainWindow
     private void UpdateMonitorChoices()
     {
         var selected = WidgetMonitor.SelectedValue as string;
-        WidgetMonitor.ItemsSource = widgets.Displays;
+        WidgetMonitor.ItemsSource = widgets.Displays.Select(display => new
+        {
+            display.Id,
+            Label = display.IsPrimary ? Ui.Format("PrimaryDisplay", display.Name) : display.Name
+        }).ToArray();
         if (widgets.Displays.Any(display => display.Id == selected))
             WidgetMonitor.SelectedValue = selected;
         else
@@ -185,7 +195,7 @@ public partial class MainWindow
             frame = frame with { Background = WidgetBackground.Text.ToUpperInvariant() };
         else
         {
-            Status.Text = "입력값을 확인하세요. 숫자는 표시된 범위, 색상은 #RRGGBB 형식입니다.";
+            Status.Text = Ui["InvalidWidgetValue"];
             return;
         }
 
@@ -200,8 +210,17 @@ public partial class MainWindow
     {
         if (!Save(settings with { Widgets = options }))
             UpdateWidgetControls();
-        if (widgetsStarted)
-            widgets.Apply(settings.Widgets);
+        ApplyWidgetVisibility();
+    }
+
+    private void ApplyWidgetVisibility()
+    {
+        if (!widgetsStarted)
+            return;
+        var options = settings.Widgets;
+        widgets.Apply(settings.WidgetsHidden
+            ? options with { ShowClock = false, ShowDate = false, ShowCalendar = false }
+            : options);
     }
 
     private void WidgetPositionCommitted(WidgetPanel panel, string display, WidgetLocation location)

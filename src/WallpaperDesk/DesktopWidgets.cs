@@ -14,6 +14,7 @@ internal sealed class DesktopWidgets : IDisposable
     private readonly Action<WidgetPanel, string, WidgetLocation> savePosition;
     private readonly WinEvent foregroundChanged;
     private WidgetSettings settings = new();
+    private UiText ui = new(AppLanguage.Korean);
     private DateOnly? renderedMonth;
     private nint foregroundHook;
     private bool layoutQueued;
@@ -82,6 +83,7 @@ internal sealed class DesktopWidgets : IDisposable
                     continue;
                 }
                 window = new WidgetWindow(panel, display, Navigate);
+                window.SetLanguage(ui);
                 window.ApplyAppearance(updated);
                 window.PositionCommitted += savePosition;
                 window.DisplayDpiChanged += QueueLayout;
@@ -112,10 +114,18 @@ internal sealed class DesktopWidgets : IDisposable
             : previous.Date != updated.Date || previous.Clock != updated.Clock || previous.ShowClock != updated.ShowClock
                 || previous.ShowDate != updated.ShowDate || previous.Frame(panel) != updated.Frame(panel);
 
-    internal string MonthLabel => calendar.DisplayedMonth(DateOnly.FromDateTime(DateTime.Now))
-        .ToString("yyyy년 M월", WidgetCalendar.Culture);
+    internal string MonthLabel => WidgetCalendar.FormatMonth(calendar.DisplayedMonth(DateOnly.FromDateTime(DateTime.Now)), ui);
 
     internal event Action? MonthChanged;
+
+    internal void SetLanguage(UiText text)
+    {
+        ui = text;
+        foreach (var window in windows.Values)
+            window.SetLanguage(ui);
+        Render(DateTime.Now);
+        QueueLayout();
+    }
 
     internal void Navigate(int delta)
     {

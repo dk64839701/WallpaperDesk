@@ -4,7 +4,8 @@ namespace WallpaperDesk;
 
 internal sealed class WidgetCalendar
 {
-    internal static readonly CultureInfo Culture = CultureInfo.GetCultureInfo("ko-KR");
+    private static readonly UiText DefaultText = new(AppLanguage.Korean);
+    internal static CultureInfo Culture => DefaultText.Culture;
 
     // A null selection follows the current month as the local date changes.
     public DateOnly? SelectedMonth { get; private set; }
@@ -30,19 +31,30 @@ internal sealed class WidgetCalendar
         return days;
     }
 
-    public static string FormatDate(DateTime time, WidgetDateFormat format) => time.ToString(format switch
+    public static string FormatDate(DateTime time, WidgetDateFormat format, UiText? text = null)
     {
-        WidgetDateFormat.Iso => "yyyy-MM-dd dddd",
-        WidgetDateFormat.Short => "M/d (ddd)",
-        WidgetDateFormat.IsoWeekday => "yyyy-MM-dd (ddd)",
-        _ => "yyyy년 M월 d일 dddd"
-    }, Culture);
-
-    public static string FormatClock(DateTime time, bool use24Hour, bool seconds)
-    {
-        var pattern = use24Hour ? "HH:mm" : "tt h:mm";
-        return time.ToString(seconds ? pattern + ":ss" : pattern, Culture);
+        text ??= DefaultText;
+        if (format == WidgetDateFormat.IsoWeekday)
+            return time.ToString("yyyy-MM-dd (ddd)", Culture);
+        return time.ToString(format switch
+        {
+            WidgetDateFormat.Iso => "yyyy-MM-dd dddd",
+            WidgetDateFormat.Short => "M/d (ddd)",
+            _ => text.Language == AppLanguage.English ? "dddd, MMMM d, yyyy" : "yyyy년 M월 d일 dddd"
+        }, text.Culture);
     }
+
+    public static string FormatClock(DateTime time, bool use24Hour, bool seconds, UiText? text = null)
+    {
+        text ??= DefaultText;
+        var pattern = (use24Hour ? "HH:mm" : "h:mm") + (seconds ? ":ss" : "");
+        if (!use24Hour)
+            pattern = text.Language == AppLanguage.English ? pattern + " tt" : "tt " + pattern;
+        return time.ToString(pattern, text.Culture);
+    }
+
+    public static string FormatMonth(DateOnly month, UiText text) =>
+        month.ToString(text.Language == AppLanguage.English ? "MMMM yyyy" : "yyyy년 M월", text.Culture);
 
     private static DateOnly FirstOfMonth(DateOnly date) => new(date.Year, date.Month, 1);
 }

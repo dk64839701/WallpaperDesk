@@ -7,6 +7,8 @@ namespace WallpaperDesk;
 internal enum IntervalUnit { Seconds, Minutes, Hours }
 internal enum PhotoOrder { Random, Sequential }
 internal enum WallpaperPosition { Center, Tile, Stretch, Fit, Fill, Span }
+internal enum AppLanguage { Korean, English }
+internal enum AppTheme { System, Light, Dark }
 
 internal sealed record AppSettings
 {
@@ -19,6 +21,11 @@ internal sealed record AppSettings
     public bool Paused { get; init; }
     public string? LastPhoto { get; init; }
     public WidgetSettings Widgets { get; init; } = new();
+    public bool RunAtLogin { get; init; }
+    public bool StartInTray { get; init; }
+    public bool WidgetsHidden { get; init; }
+    public AppLanguage Language { get; init; }
+    public AppTheme Theme { get; init; }
 
     [JsonIgnore]
     public TimeSpan Interval => IntervalUnit switch
@@ -71,7 +78,8 @@ internal sealed class SettingsStore(string directory)
         if (settings?.PhotoFolders is null ||
             settings.PhotoFolders.Any(path => string.IsNullOrWhiteSpace(path) || !Path.IsPathFullyQualified(path)) ||
             settings.IntervalValue is < 1 or > AppSettings.MaxInterval ||
-            settings.Widgets is not { IsValid: true })
+            settings.Widgets is not { IsValid: true } ||
+            !Enum.IsDefined(settings.Language) || !Enum.IsDefined(settings.Theme))
         {
             throw new JsonException("Invalid WallpaperDesk settings.");
         }

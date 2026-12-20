@@ -13,7 +13,7 @@
             <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
         </Style>
         <Style TargetType="TabItem">
-            <Setter Property="MinWidth" Value="146" />
+            <Setter Property="MinWidth" Value="158" />
             <Setter Property="Margin" Value="0,0,8,3" />
             <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
             <Setter Property="Template">
@@ -60,128 +60,128 @@
                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                    TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
         <TabControl TabStripPlacement="Left">
-            <TabItem Header="홈">
+            <TabItem Header="{DynamicResource Ui.Home}">
                 <StackPanel Margin="24">
-                    <TextBlock Text="홈" Style="{StaticResource PageTitle}" />
+                    <TextBlock Text="{DynamicResource Ui.Home}" Style="{StaticResource PageTitle}" />
                     <TextBlock x:Name="CurrentPhoto" TextWrapping="Wrap" Margin="0,0,0,16" />
                     <WrapPanel>
-                        <Button x:Name="PreviousButton" Content="이전" Click="PreviousClick" />
-                        <Button x:Name="NextButton" Content="다음" Click="NextClick" />
-                        <Button x:Name="PauseButton" Content="일시 중지" Click="PauseClick" />
-                        <Button x:Name="LocationButton" Content="파일 위치 열기" Click="LocationClick" />
+                        <Button x:Name="PreviousButton" Content="{DynamicResource Ui.Previous}" Click="PreviousClick" />
+                        <Button x:Name="NextButton" Content="{DynamicResource Ui.Next}" Click="NextClick" />
+                        <Button x:Name="PauseButton" Content="{DynamicResource Ui.Pause}" Click="PauseClick" />
+                        <Button x:Name="LocationButton" Content="{DynamicResource Ui.OpenLocation}" Click="LocationClick" />
                     </WrapPanel>
                 </StackPanel>
             </TabItem>
-            <TabItem Header="배경화면">
+            <TabItem Header="{DynamicResource Ui.Wallpaper}">
                 <StackPanel Margin="24">
-                    <TextBlock Text="배경화면" Style="{StaticResource PageTitle}" />
-                    <Label Content="자동 변경 간격" Target="{Binding ElementName=IntervalValue}" />
+                    <TextBlock Text="{DynamicResource Ui.Wallpaper}" Style="{StaticResource PageTitle}" />
+                    <Label Content="{DynamicResource Ui.Interval}" Target="{Binding ElementName=IntervalValue}" />
                     <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
                         <TextBox x:Name="IntervalValue" Width="90" MaxLength="3" TextChanged="IntervalChanged" />
                         <ComboBox x:Name="IntervalUnitBox" Width="110" Margin="8,0,0,0"
-                                  AutomationProperties.Name="간격 단위" SelectionChanged="IntervalChanged">
-                            <ComboBoxItem Content="초" />
-                            <ComboBoxItem Content="분" />
-                            <ComboBoxItem Content="시간" />
+                                  AutomationProperties.Name="{DynamicResource Ui.IntervalUnit}" SelectionChanged="IntervalChanged">
+                            <ComboBoxItem Content="{DynamicResource Ui.Seconds}" />
+                            <ComboBoxItem Content="{DynamicResource Ui.Minutes}" />
+                            <ComboBoxItem Content="{DynamicResource Ui.Hours}" />
                         </ComboBox>
                     </StackPanel>
-                    <Label Content="변경 순서" Target="{Binding ElementName=OrderBox}" />
+                    <Label Content="{DynamicResource Ui.Order}" Target="{Binding ElementName=OrderBox}" />
                     <ComboBox x:Name="OrderBox" Width="210" HorizontalAlignment="Left"
                               Margin="0,0,0,16" SelectionChanged="OrderChanged">
-                        <ComboBoxItem Content="무작위" />
-                        <ComboBoxItem Content="순차" />
+                        <ComboBoxItem Content="{DynamicResource Ui.Random}" />
+                        <ComboBoxItem Content="{DynamicResource Ui.Sequential}" />
                     </ComboBox>
-                    <Label Content="표시 방식" Target="{Binding ElementName=PositionBox}" />
+                    <Label Content="{DynamicResource Ui.Position}" Target="{Binding ElementName=PositionBox}" />
                     <ComboBox x:Name="PositionBox" Width="210" HorizontalAlignment="Left"
                               SelectionChanged="PositionChanged">
-                        <ComboBoxItem Content="가운데" />
-                        <ComboBoxItem Content="타일" />
-                        <ComboBoxItem Content="늘이기" />
-                        <ComboBoxItem Content="맞춤" />
-                        <ComboBoxItem Content="채우기" />
-                        <ComboBoxItem Content="여러 화면에 걸치기" />
+                        <ComboBoxItem Content="{DynamicResource Ui.Center}" />
+                        <ComboBoxItem Content="{DynamicResource Ui.Tile}" />
+                        <ComboBoxItem Content="{DynamicResource Ui.Stretch}" />
+                        <ComboBoxItem Content="{DynamicResource Ui.Fit}" />
+                        <ComboBoxItem Content="{DynamicResource Ui.Fill}" />
+                        <ComboBoxItem Content="{DynamicResource Ui.Span}" />
                     </ComboBox>
                 </StackPanel>
             </TabItem>
-            <TabItem Header="사진 폴더">
+            <TabItem Header="{DynamicResource Ui.PhotoFolders}">
                 <DockPanel Margin="24">
-                    <TextBlock DockPanel.Dock="Top" Text="사진 폴더" Style="{StaticResource PageTitle}" />
-                    <CheckBox x:Name="Subfolders" DockPanel.Dock="Top" Content="하위 폴더 포함"
+                    <TextBlock DockPanel.Dock="Top" Text="{DynamicResource Ui.PhotoFolders}" Style="{StaticResource PageTitle}" />
+                    <CheckBox x:Name="Subfolders" DockPanel.Dock="Top" Content="{DynamicResource Ui.Subfolders}"
                               Margin="0,0,0,12" Checked="SubfoldersChanged" Unchecked="SubfoldersChanged" />
                     <WrapPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
-                        <Button Content="폴더 추가" Click="AddFolderClick" />
-                        <Button Content="폴더 변경" Click="ReplaceFolderClick" />
-                        <Button Content="폴더 제거" Click="RemoveFolderClick" />
+                        <Button Content="{DynamicResource Ui.AddFolder}" Click="AddFolderClick" />
+                        <Button Content="{DynamicResource Ui.ReplaceFolder}" Click="ReplaceFolderClick" />
+                        <Button Content="{DynamicResource Ui.RemoveFolder}" Click="RemoveFolderClick" />
                     </WrapPanel>
-                    <ListBox x:Name="Folders" AutomationProperties.Name="선택한 사진 폴더" />
+                    <ListBox x:Name="Folders" AutomationProperties.Name="{DynamicResource Ui.SelectedFolders}" />
                 </DockPanel>
             </TabItem>
-            <TabItem x:Name="DateClockTab" Header="날짜 및 시계">
+            <TabItem x:Name="DateClockTab" Header="{DynamicResource Ui.DateClock}">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                     <StackPanel Margin="24">
-                        <TextBlock Text="날짜 및 시계" Style="{StaticResource PageTitle}" />
+                        <TextBlock Text="{DynamicResource Ui.DateClock}" Style="{StaticResource PageTitle}" />
                         <WrapPanel Margin="0,0,0,12">
-                            <CheckBox x:Name="DateVisible" Content="날짜와 요일 표시" Margin="0,0,16,0"
+                            <CheckBox x:Name="DateVisible" Content="{DynamicResource Ui.ShowDate}" Margin="0,0,16,0"
                                       Checked="WidgetOptionsChanged" Unchecked="WidgetOptionsChanged" />
-                            <CheckBox x:Name="ClockVisible" Content="시계 표시"
+                            <CheckBox x:Name="ClockVisible" Content="{DynamicResource Ui.ShowClock}"
                                       Checked="WidgetOptionsChanged" Unchecked="WidgetOptionsChanged" />
                         </WrapPanel>
                         <WrapPanel Margin="0,0,0,12">
-                            <CheckBox x:Name="Clock24Hour" Content="24시간제" Margin="0,0,16,0"
+                            <CheckBox x:Name="Clock24Hour" Content="{DynamicResource Ui.24Hour}" Margin="0,0,16,0"
                                       Checked="WidgetOptionsChanged" Unchecked="WidgetOptionsChanged" />
-                            <CheckBox x:Name="ClockSeconds" Content="초 표시"
+                            <CheckBox x:Name="ClockSeconds" Content="{DynamicResource Ui.ShowSeconds}"
                                       Checked="WidgetOptionsChanged" Unchecked="WidgetOptionsChanged" />
                         </WrapPanel>
-                        <Label Content="날짜 표시 형식" Target="{Binding ElementName=DateFormatBox}" />
+                        <Label Content="{DynamicResource Ui.DateFormat}" Target="{Binding ElementName=DateFormatBox}" />
                         <ComboBox x:Name="DateFormatBox" Width="250" HorizontalAlignment="Left" SelectionChanged="WidgetOptionsChanged" />
                         <Separator Margin="0,18,0,12" />
-                        <TextBlock Text="위젯 모양과 위치" FontSize="19" FontWeight="SemiBold" />
-                        <Label Content="설정할 항목" Target="{Binding ElementName=WidgetTarget}" />
+                        <TextBlock Text="{DynamicResource Ui.WidgetAppearance}" FontSize="19" FontWeight="SemiBold" />
+                        <Label Content="{DynamicResource Ui.WidgetTarget}" Target="{Binding ElementName=WidgetTarget}" />
                         <ComboBox x:Name="WidgetTarget" Width="200" HorizontalAlignment="Left" SelectionChanged="WidgetTargetChanged">
-                            <ComboBoxItem Content="날짜" />
-                            <ComboBoxItem Content="시계" />
-                            <ComboBoxItem Content="달력" />
+                            <ComboBoxItem Content="{DynamicResource Ui.Date}" />
+                            <ComboBoxItem Content="{DynamicResource Ui.Clock}" />
+                            <ComboBoxItem Content="{DynamicResource Ui.Calendar}" />
                         </ComboBox>
-                        <Label Content="위치를 조정할 모니터" Target="{Binding ElementName=WidgetMonitor}" />
+                        <Label Content="{DynamicResource Ui.MonitorPosition}" Target="{Binding ElementName=WidgetMonitor}" />
                         <ComboBox x:Name="WidgetMonitor" MinWidth="245" HorizontalAlignment="Left"
                                   DisplayMemberPath="Label" SelectedValuePath="Id" SelectionChanged="WidgetMonitorChanged" />
                         <WrapPanel Margin="0,12,0,0">
-                            <CheckBox x:Name="WidgetLocked" Content="위치 잠금" VerticalAlignment="Center" Margin="0,0,14,0"
+                            <CheckBox x:Name="WidgetLocked" Content="{DynamicResource Ui.LockPosition}" VerticalAlignment="Center" Margin="0,0,14,0"
                                       Checked="WidgetStyleChanged" Unchecked="WidgetStyleChanged" />
-                            <Button x:Name="ResetWidgetPosition" Content="선택한 모니터의 기본 위치로" Click="ResetWidgetPositionClick" />
+                            <Button x:Name="ResetWidgetPosition" Content="{DynamicResource Ui.ResetPosition}" Click="ResetWidgetPositionClick" />
                         </WrapPanel>
                         <TextBlock x:Name="WidgetPositionHint" Margin="0,6,0,12" TextWrapping="Wrap"
                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                         <WrapPanel>
                             <StackPanel Margin="0,0,12,8">
-                                <Label Content="글꼴" Target="{Binding ElementName=WidgetFont}" />
+                                <Label Content="{DynamicResource Ui.Font}" Target="{Binding ElementName=WidgetFont}" />
                                 <ComboBox x:Name="WidgetFont" Width="205" DropDownOpened="WidgetFontsOpened"
                                           SelectionChanged="WidgetStyleChanged" />
                             </StackPanel>
                             <StackPanel Margin="0,0,12,8">
-                                <Label Content="글자 크기 (10~64)" Target="{Binding ElementName=WidgetFontSize}" />
+                                <Label Content="{DynamicResource Ui.FontSize}" Target="{Binding ElementName=WidgetFontSize}" />
                                 <TextBox x:Name="WidgetFontSize" Width="100" HorizontalAlignment="Left"
                                          MaxLength="2" TextChanged="WidgetStyleChanged" />
                             </StackPanel>
                             <StackPanel Margin="0,0,12,8">
-                                <Label Content="위젯 크기 (75~175%)" Target="{Binding ElementName=WidgetScale}" />
+                                <Label Content="{DynamicResource Ui.WidgetScale}" Target="{Binding ElementName=WidgetScale}" />
                                 <TextBox x:Name="WidgetScale" Width="100" HorizontalAlignment="Left"
                                          MaxLength="3" TextChanged="WidgetStyleChanged" />
                             </StackPanel>
                         </WrapPanel>
                         <WrapPanel>
                             <StackPanel Margin="0,0,12,8">
-                                <Label Content="글자 색상 (#RRGGBB)" Target="{Binding ElementName=WidgetForeground}" />
+                                <Label Content="{DynamicResource Ui.TextColor}" Target="{Binding ElementName=WidgetForeground}" />
                                 <TextBox x:Name="WidgetForeground" Width="120" HorizontalAlignment="Left"
                                          MaxLength="7" TextChanged="WidgetStyleChanged" />
                             </StackPanel>
                             <StackPanel Margin="0,0,12,8">
-                                <Label Content="배경 색상 (#RRGGBB)" Target="{Binding ElementName=WidgetBackground}" />
+                                <Label Content="{DynamicResource Ui.Background}" Target="{Binding ElementName=WidgetBackground}" />
                                 <TextBox x:Name="WidgetBackground" Width="120" HorizontalAlignment="Left"
                                          MaxLength="7" TextChanged="WidgetStyleChanged" />
                             </StackPanel>
                             <StackPanel Margin="0,0,12,8">
-                                <Label Content="배경 불투명도 (0~100%)" Target="{Binding ElementName=WidgetOpacity}" />
+                                <Label Content="{DynamicResource Ui.Opacity}" Target="{Binding ElementName=WidgetOpacity}" />
                                 <TextBox x:Name="WidgetOpacity" Width="100" HorizontalAlignment="Left"
                                          MaxLength="3" TextChanged="WidgetStyleChanged" />
                             </StackPanel>
@@ -189,29 +189,52 @@
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>
-            <TabItem Header="달력">
+            <TabItem Header="{DynamicResource Ui.Calendar}">
                 <StackPanel Margin="24">
-                    <TextBlock Text="달력" Style="{StaticResource PageTitle}" />
-                    <CheckBox x:Name="CalendarVisible" Content="월간 달력 표시" Margin="0,0,0,12"
+                    <TextBlock Text="{DynamicResource Ui.Calendar}" Style="{StaticResource PageTitle}" />
+                    <CheckBox x:Name="CalendarVisible" Content="{DynamicResource Ui.ShowCalendar}" Margin="0,0,0,12"
                               Checked="WidgetOptionsChanged" Unchecked="WidgetOptionsChanged" />
-                    <Label Content="달력 시작 요일" Target="{Binding ElementName=CalendarFirstDay}" />
+                    <Label Content="{DynamicResource Ui.FirstDay}" Target="{Binding ElementName=CalendarFirstDay}" />
                     <ComboBox x:Name="CalendarFirstDay" Width="180" HorizontalAlignment="Left"
-                              Margin="0,0,0,18" SelectionChanged="WidgetOptionsChanged">
-                        <ComboBoxItem Content="일요일" />
-                        <ComboBoxItem Content="월요일" />
-                        <ComboBoxItem Content="화요일" />
-                        <ComboBoxItem Content="수요일" />
-                        <ComboBoxItem Content="목요일" />
-                        <ComboBoxItem Content="금요일" />
-                        <ComboBoxItem Content="토요일" />
-                    </ComboBox>
+                              Margin="0,0,0,18" SelectionChanged="WidgetOptionsChanged" />
                     <TextBlock x:Name="CalendarMonthLabel" Margin="0,0,0,8" FontWeight="SemiBold" />
                     <WrapPanel Margin="0,0,0,12">
-                        <Button Content="이전 달" Click="PreviousMonthClick" />
-                        <Button Content="이번 달" Click="CurrentMonthClick" />
-                        <Button Content="다음 달" Click="NextMonthClick" />
+                        <Button Content="{DynamicResource Ui.PreviousMonth}" Click="PreviousMonthClick" />
+                        <Button Content="{DynamicResource Ui.ThisMonth}" Click="CurrentMonthClick" />
+                        <Button Content="{DynamicResource Ui.NextMonth}" Click="NextMonthClick" />
                     </WrapPanel>
-                    <Button Content="달력 모양과 위치 설정" HorizontalAlignment="Left" Click="CalendarAppearanceClick" />
+                    <Button Content="{DynamicResource Ui.CalendarAppearance}" HorizontalAlignment="Left" Click="CalendarAppearanceClick" />
+                </StackPanel>
+            </TabItem>
+            <TabItem Header="{DynamicResource Ui.General}">
+                <StackPanel Margin="24">
+                    <TextBlock Text="{DynamicResource Ui.General}" Style="{StaticResource PageTitle}" />
+                    <CheckBox x:Name="LoginStartupBox" Content="{DynamicResource Ui.RunAtLogin}" Margin="0,0,0,12"
+                              Checked="LoginStartupChanged" Unchecked="LoginStartupChanged" />
+                    <CheckBox x:Name="StartInTrayBox" Content="{DynamicResource Ui.StartInTray}" Margin="0,0,0,8"
+                              Checked="GeneralOptionsChanged" Unchecked="GeneralOptionsChanged" />
+                    <TextBlock Text="{DynamicResource Ui.TrayCloseHint}" TextWrapping="Wrap" Margin="0,0,0,12"
+                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                    <Label Content="{DynamicResource Ui.Language}" Target="{Binding ElementName=LanguageBox}" />
+                    <ComboBox x:Name="LanguageBox" Width="230" HorizontalAlignment="Left" SelectionChanged="GeneralOptionsChanged">
+                        <ComboBoxItem Content="한국어" />
+                        <ComboBoxItem Content="English" />
+                    </ComboBox>
+                    <Label Content="{DynamicResource Ui.Theme}" Target="{Binding ElementName=ThemeBox}" Margin="0,12,0,0" />
+                    <ComboBox x:Name="ThemeBox" Width="230" HorizontalAlignment="Left" SelectionChanged="GeneralOptionsChanged">
+                        <ComboBoxItem Content="{DynamicResource Ui.ThemeSystem}" />
+                        <ComboBoxItem Content="{DynamicResource Ui.ThemeLight}" />
+                        <ComboBoxItem Content="{DynamicResource Ui.ThemeDark}" />
+                    </ComboBox>
+                </StackPanel>
+            </TabItem>
+            <TabItem Header="{DynamicResource Ui.About}">
+                <StackPanel Margin="24">
+                    <TextBlock Text="{DynamicResource Ui.About}" Style="{StaticResource PageTitle}" />
+                    <TextBlock Text="WallpaperDesk" FontSize="19" FontWeight="SemiBold" />
+                    <TextBlock x:Name="VersionLabel" Margin="0,4,0,12" />
+                    <TextBlock Text="{DynamicResource Ui.AboutDescription}" TextWrapping="Wrap" Margin="0,0,0,12" />
+                    <TextBlock Text="{DynamicResource Ui.License}" />
                 </StackPanel>
             </TabItem>
         </TabControl>
