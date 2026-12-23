@@ -87,7 +87,10 @@ try {
     }
 
     Copy-Item -LiteralPath (Join-Path $root 'LICENSE') -Destination (Join-Path $payload 'LICENSE-WallpaperDesk.txt')
-    Copy-Item -LiteralPath (Join-Path $root 'README.md') -Destination (Join-Path $payload 'README.md')
+    $manuals = @('README.md', 'README.en-US.md', 'README.az-Latn-AZ.md', 'README.tr-TR.md')
+    foreach ($manual in $manuals) {
+        Copy-Item -LiteralPath (Join-Path $root $manual) -Destination (Join-Path $payload $manual)
+    }
     Copy-Item -LiteralPath $dotNetLicense -Destination (Join-Path $payload 'LICENSE-dotnet.txt')
     Copy-Item -LiteralPath $dotNetNotices -Destination (Join-Path $payload 'ThirdPartyNotices-dotnet.txt')
 
