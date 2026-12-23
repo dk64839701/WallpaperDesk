@@ -1,7 +1,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string] $PreviousSetup,
-    [string] $Version = '1.0.0',
+    [string] $Version = '1.1.0',
     [string] $QaSetup,
     [switch] $AllUsers
 )
@@ -99,8 +99,10 @@ try {
     Invoke-Setup $previous 'install-baseline' $baselineOptions
     $baselineVersion = ((Get-Item -LiteralPath $previous).VersionInfo.FileVersion -split '\.')[0..2] -join '.'
     [void](Assert-Installed $baselineVersion -AllowDecoratedName)
+    if ((Get-UserPreferences) -cne $baseline) { throw 'Baseline installation changed the existing preferences.' }
     Invoke-Setup $setup 'upgrade'
     $installedExe = Assert-Installed $Version
+    if ((Get-UserPreferences) -cne $baseline) { throw 'The upgrade changed the existing preferences.' }
     Invoke-Setup $setup 'disable-login' @($mode,'/TASKS=desktopicon')
     if ($runKey.GetValueNames() -contains $runName) { throw 'Deselecting the startup task kept its login registration.' }
     Invoke-Setup $setup 'enable-login' @($mode,'/TASKS=desktopicon,startup')
