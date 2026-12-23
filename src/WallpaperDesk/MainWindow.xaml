@@ -134,7 +134,7 @@
                                       Checked="WidgetOptionsChanged" Unchecked="WidgetOptionsChanged" />
                         </WrapPanel>
                         <Label Content="{DynamicResource Ui.DateFormat}" Target="{Binding ElementName=DateFormatBox}" />
-                        <ComboBox x:Name="DateFormatBox" Width="250" HorizontalAlignment="Left" SelectionChanged="WidgetOptionsChanged" />
+                        <ComboBox x:Name="DateFormatBox" MinWidth="250" HorizontalAlignment="Left" SelectionChanged="WidgetOptionsChanged" />
                         <Separator Margin="0,18,0,12" />
                         <TextBlock Text="{DynamicResource Ui.WidgetAppearance}" FontSize="19" FontWeight="SemiBold" />
                         <Label Content="{DynamicResource Ui.WidgetTarget}" Target="{Binding ElementName=WidgetTarget}" />
@@ -220,6 +220,8 @@
                     <ComboBox x:Name="LanguageBox" Width="230" HorizontalAlignment="Left" SelectionChanged="GeneralOptionsChanged">
                         <ComboBoxItem Content="한국어" />
                         <ComboBoxItem Content="English" />
+                        <ComboBoxItem Content="Azərbaycan dili" />
+                        <ComboBoxItem Content="Türkçe" />
                     </ComboBox>
                     <Label Content="{DynamicResource Ui.Theme}" Target="{Binding ElementName=ThemeBox}" Margin="0,12,0,0" />
                     <ComboBox x:Name="ThemeBox" Width="230" HorizontalAlignment="Left" SelectionChanged="GeneralOptionsChanged">

@@ -34,6 +34,16 @@ internal sealed class WidgetCalendar
     public static string FormatDate(DateTime time, WidgetDateFormat format, UiText? text = null)
     {
         text ??= DefaultText;
+        if (text.Language is AppLanguage.Azerbaijani or AppLanguage.Turkish)
+        {
+            return time.ToString(format switch
+            {
+                WidgetDateFormat.Iso => "yyyy-MM-dd dddd",
+                WidgetDateFormat.IsoWeekday => "yyyy-MM-dd (ddd)",
+                WidgetDateFormat.Short => "dd/MM (ddd)",
+                _ => "d MMMM yyyy dddd"
+            }, text.Culture);
+        }
         if (format == WidgetDateFormat.IsoWeekday)
             return time.ToString("yyyy-MM-dd (ddd)", Culture);
         return time.ToString(format switch
@@ -49,12 +59,12 @@ internal sealed class WidgetCalendar
         text ??= DefaultText;
         var pattern = (use24Hour ? "HH:mm" : "h:mm") + (seconds ? ":ss" : "");
         if (!use24Hour)
-            pattern = text.Language == AppLanguage.English ? pattern + " tt" : "tt " + pattern;
+            pattern = text.Language == AppLanguage.Korean ? "tt " + pattern : pattern + " tt";
         return time.ToString(pattern, text.Culture);
     }
 
     public static string FormatMonth(DateOnly month, UiText text) =>
-        month.ToString(text.Language == AppLanguage.English ? "MMMM yyyy" : "yyyy년 M월", text.Culture);
+        month.ToString(text.Language == AppLanguage.Korean ? "yyyy년 M월" : "MMMM yyyy", text.Culture);
 
     private static DateOnly FirstOfMonth(DateOnly date) => new(date.Year, date.Month, 1);
 }

@@ -105,6 +105,7 @@ internal sealed class WidgetWindow : Window
     internal void SetLanguage(UiText text)
     {
         ui = text;
+        Language = System.Windows.Markup.XmlLanguage.GetLanguage(ui.Culture.IetfLanguageTag);
         Title = "WallpaperDesk · " + ui[Panel == WidgetPanel.DateClock ? "DateClock" : "Calendar"];
         grip.ToolTip = ui["DragWidget"];
         foreach (var button in calendarActions.Children.OfType<Button>())

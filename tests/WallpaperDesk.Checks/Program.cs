@@ -29,6 +29,11 @@ internal static partial class Program
             VerifySystemRestored(systemDirectory);
             return 0;
         }
+        if (args is ["--language-restored", var languageDirectory])
+        {
+            VerifyLanguageRestored(languageDirectory);
+            return 0;
+        }
         if (args is ["--instance-activate" or "--instance-quiet" or "--instance-new", var instanceScope])
         {
             using var lease = SingleInstance.Acquire(instanceScope, args[0] == "--instance-activate", () => { });
@@ -60,6 +65,7 @@ internal static partial class Program
             CheckMonitorGeometry();
             CheckWidgetSettings(Path.Combine(root, "widgets"));
             CheckSystemSettings(Path.Combine(root, "system"));
+            CheckLanguages(Path.Combine(root, "languages"));
             CheckSingleInstance();
             CheckBrandAndSettingsProfiles(Path.Combine(root, "profiles"));
             Console.WriteLine("PASS: Phase 1, Phase 2 and Phase 3 checks complete.");

@@ -10,6 +10,68 @@ using WallpaperDesk;
 
 internal static partial class Program
 {
+    private static void CheckLanguages(string directory)
+    {
+        var window = new MainWindow(directory);
+        try
+        {
+            var languages = Control<ComboBox>(window, "LanguageBox");
+            var examples = new (AppLanguage Language, string Name, string Culture, string Home, string Monday, string Month)[]
+            {
+                (AppLanguage.Korean, "한국어", "ko-KR", "홈", "월요일", "2026년 10월"),
+                (AppLanguage.English, "English", "en-US", "Home", "Monday", "October 2026"),
+                (AppLanguage.Azerbaijani, "Azərbaycan dili", "az-Latn-AZ", "Ana səhifə", "bazar ertəsi", "oktyabr 2026"),
+                (AppLanguage.Turkish, "Türkçe", "tr-TR", "Ana sayfa", "Pazartesi", "Ekim 2026")
+            };
+            languages.SelectedIndex = (int)AppLanguage.Turkish;
+            foreach (var example in examples)
+            {
+                languages.SelectedIndex = (int)example.Language;
+                var ui = window.Ui;
+                Require(ui.Language == example.Language && ui.Culture.Name == example.Culture
+                    && (string)((ComboBoxItem)languages.SelectedItem).Content == example.Name
+                    && (string)window.FindResource("Ui.Home") == example.Home
+                    && (string)Control<ComboBox>(window, "CalendarFirstDay").Items[1] == example.Monday,
+                    $"live UI language transition to {example.Culture}");
+                var moment = new DateTime(2026, 10, 5, 18, 28, 5);
+                Require(WidgetCalendar.FormatMonth(DateOnly.FromDateTime(moment), ui) == example.Month
+                    && WidgetCalendar.FormatDate(moment, WidgetDateFormat.Full, ui).Contains(example.Monday)
+                    && WidgetCalendar.FormatClock(moment, true, true, ui) == "18:28:05",
+                    $"calendar, date and clock in {example.Culture}");
+                if (example.Language is AppLanguage.Azerbaijani or AppLanguage.Turkish)
+                    Require(WidgetCalendar.FormatDate(moment, WidgetDateFormat.IsoWeekday, ui)
+                        == $"2026-10-05 ({ui.Culture.DateTimeFormat.AbbreviatedDayNames[1]})",
+                        "ISO weekday option uses the new language");
+
+                var profile = Path.Combine(directory, example.Language.ToString());
+                var saved = new SettingsStore(directory).Load().Settings;
+                Require(saved.Language == example.Language, "language selection saves immediately");
+                new SettingsStore(profile).Save(saved);
+                Require(RunChild("--language-restored", profile) == 0, $"restore {example.Culture} after process restart");
+            }
+        }
+        finally
+        {
+            window.Close();
+        }
+        Console.WriteLine("PASS: four live UI languages, Unicode labels, widgets and language restoration.");
+    }
+
+    private static void VerifyLanguageRestored(string directory)
+    {
+        var expected = Enum.Parse<AppLanguage>(Path.GetFileName(directory));
+        var window = new MainWindow(directory);
+        try
+        {
+            Require(window.Ui.Language == expected && Control<ComboBox>(window, "LanguageBox").SelectedIndex == (int)expected,
+                "fresh window restores the saved language");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
     private static void CheckSystemSettings(string directory)
     {
         var store = new SettingsStore(directory);
@@ -157,6 +219,7 @@ internal static partial class Program
         WaitFor(() => window.IsVisible, TimeSpan.FromSeconds(3));
         Require(window.IsVisible, "duplicate launch reopens the existing settings window");
         CheckAboutWindow(window);
+        CheckLocalizedLayout(window);
         Control<CheckBox>(window, "DateVisible").IsChecked = true;
         Require(Application.Current.Windows.OfType<WidgetWindow>().Any(), "setting shows desktop widgets");
         window.ToggleWidgets();
@@ -182,6 +245,46 @@ internal static partial class Program
         Require(applied.Count > count, "background rotation continues after Settings closes");
         window.OpenSettings();
         Require(window.IsVisible, "can reopen the same settings window");
+    }
+
+    private static void CheckLocalizedLayout(MainWindow window)
+    {
+        var languages = Control<ComboBox>(window, "LanguageBox");
+        var tabs = Descendants<TabControl>(window).First();
+        var originalTab = tabs.SelectedIndex;
+        var originalWidth = window.Width;
+        var originalHeight = window.Height;
+        window.Width = window.MinWidth;
+        window.Height = window.MinHeight;
+        try
+        {
+            foreach (var language in new[] { AppLanguage.Azerbaijani, AppLanguage.Turkish })
+            {
+                languages.SelectedIndex = (int)language;
+                for (int index = 0; index < tabs.Items.Count; index++)
+                {
+                    tabs.SelectedIndex = index;
+                    window.UpdateLayout();
+                    foreach (var text in Descendants<TextBlock>(tabs).Where(text =>
+                        text.IsVisible && text.ActualWidth > 0 && text.TextWrapping == TextWrapping.NoWrap
+                        && !string.IsNullOrWhiteSpace(text.Text)))
+                    {
+                        var formatted = new System.Windows.Media.FormattedText(text.Text, window.Ui.Culture,
+                            text.FlowDirection, new Typeface(text.FontFamily, text.FontStyle, text.FontWeight, text.FontStretch),
+                            text.FontSize, Brushes.Black, VisualTreeHelper.GetDpi(text).PixelsPerDip);
+                        Require(formatted.Width <= text.ActualWidth + 2, $"localized text fits in {language}: {text.Text}");
+                    }
+                }
+            }
+        }
+        finally
+        {
+            languages.SelectedIndex = (int)AppLanguage.Korean;
+            tabs.SelectedIndex = originalTab;
+            window.Width = originalWidth;
+            window.Height = originalHeight;
+        }
+        Console.WriteLine("PASS: rendered Azerbaijani and Turkish text fits at the minimum settings window size.");
     }
 
     private static void CheckAboutWindow(MainWindow window)

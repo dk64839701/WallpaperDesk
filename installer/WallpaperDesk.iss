@@ -61,6 +61,8 @@ SignedUninstaller=yes
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
 Name: "korean"; MessagesFile: "compiler:Languages\Korean.isl"
+Name: "azerbaijani"; MessagesFile: "Azerbaijan.isl"
+Name: "turkish"; MessagesFile: "compiler:Languages\Turkish.isl"
 
 [CustomMessages]
 english.StartupTask=Run WallpaperDesk when I sign in to Windows
@@ -73,6 +75,16 @@ english.UpdatePathConflict=Use the existing installation folder for an update. T
 korean.UpdatePathConflict=업데이트하려면 기존 설치 폴더를 사용하세요. 폴더를 옮기려면 기존 프로그램을 먼저 제거하세요. 사용자 설정은 보존됩니다.
 english.StartupError=WallpaperDesk was installed, but the Windows sign-in option could not be saved. You can change it in General settings.
 korean.StartupError=WallpaperDesk를 설치했지만 Windows 로그인 자동 실행 옵션을 저장하지 못했습니다. 일반 설정에서 변경할 수 있습니다.
+azerbaijani.StartupTask=Windows-a daxil olduqda WallpaperDesk-i işə sal
+turkish.StartupTask=Windows’ta oturum açtığımda WallpaperDesk’i çalıştır
+azerbaijani.StartupPathTooLong=Quraşdırma yolu Windows-a girişdə avtomatik başlatma üçün çox uzundur. Daha qısa yol seçin və ya avtomatik başlatma seçimini ləğv edin.
+turkish.StartupPathTooLong=Kurulum yolu, Windows’ta oturum açıldığında otomatik başlatma için çok uzun. Daha kısa bir yol seçin veya otomatik başlatma seçeneğini kaldırın.
+azerbaijani.ScopeConflict=WallpaperDesk artıq başqa quraşdırma rejimində quraşdırılıb. Rejimi dəyişmək üçün əvvəlcə mövcud proqramı silin. Ayarlarınız saxlanılacaq.
+turkish.ScopeConflict=WallpaperDesk diğer kurulum modunda zaten kurulu. Modu değiştirmek için önce mevcut kurulumu kaldırın. Ayarlarınız korunacaktır.
+azerbaijani.UpdatePathConflict=Yeniləmə üçün mövcud quraşdırma qovluğunu seçin. Quraşdırma yerini dəyişmək üçün əvvəlcə mövcud proqramı silin. Ayarlarınız saxlanılacaq.
+turkish.UpdatePathConflict=Güncelleme için mevcut kurulum klasörünü kullanın. Kurulum yerini değiştirmek için önce mevcut kurulumu kaldırın. Ayarlarınız korunacaktır.
+azerbaijani.StartupError=WallpaperDesk quraşdırıldı, lakin Windows-a girişdə avtomatik başlatma ayarı saxlanılmadı. Bu seçimi Ümumi ayarlarda dəyişə bilərsiniz.
+turkish.StartupError=WallpaperDesk kuruldu ancak Windows’ta oturum açıldığında otomatik başlatma ayarı kaydedilemedi. Bu seçeneği Genel ayarlar bölümünden değiştirebilirsiniz.
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked

@@ -7,7 +7,7 @@ namespace WallpaperDesk;
 internal enum IntervalUnit { Seconds, Minutes, Hours }
 internal enum PhotoOrder { Random, Sequential }
 internal enum WallpaperPosition { Center, Tile, Stretch, Fit, Fill, Span }
-internal enum AppLanguage { Korean, English }
+internal enum AppLanguage { Korean, English, Azerbaijani, Turkish }
 internal enum AppTheme { System, Light, Dark }
 
 internal sealed record AppSettings

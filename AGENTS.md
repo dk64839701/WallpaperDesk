@@ -12,6 +12,7 @@
 - Windows 11 x64에서 사진 배경화면을 자동으로 바꾸고 날짜·시계·달력 위젯을 표시하는 앱이다. 기존 디자인, 사용자별 설정 호환성과 모니터별 위젯 위치를 유지한다.
 - `src/WallpaperDesk/`는 .NET 10 WPF 앱, `tests/`는 회귀 및 설치 검수, `installer/`는 Inno Setup 스크립트다. `build-release.ps1`은 배포 파일을 `dist/`에 생성한다.
 - .NET 10 SDK로 `dotnet build src/WallpaperDesk -c Release`를 실행한다. 로컬 실행은 `dotnet run --project src/WallpaperDesk -c Release`, 자동 검사는 `dotnet run --project tests/WallpaperDesk.Checks -c Release`다.
+- 앱의 한국어·영어·아제르바이잔어·터키어 문구는 `UiText.cs`에서 함께 관리한다. 설치 문구는 `installer/WallpaperDesk.iss` 및 Inno Setup 언어 파일을 사용한다.
 - 배포 빌드는 PowerShell 7과 Inno Setup 7을 설치하고 `./build-release.ps1`을 실행한다. 릴리스 전 실제 Windows 검수 범위를 기록하고 서명 여부 및 SmartScreen 안내를 유지한다.
 
 ## 두 노트북에서 이어서 작업하기

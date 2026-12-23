@@ -75,7 +75,14 @@ public partial class App : Application
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            var ui = new UiText(AppLanguage.Korean);
+            var ui = (MainWindow as MainWindow)?.Ui ?? new UiText(
+                System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName switch
+                {
+                    "en" => AppLanguage.English,
+                    "az" => AppLanguage.Azerbaijani,
+                    "tr" => AppLanguage.Turkish,
+                    _ => AppLanguage.Korean
+                });
             MessageBox.Show(ui.Format("ReadSettingsError", error.Message), "WallpaperDesk",
                 MessageBoxButton.OK, MessageBoxImage.Error);
             Shutdown(1);
