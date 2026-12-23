@@ -72,6 +72,7 @@ public partial class App : Application
             }
             else
                 window.Show();
+            window.StartUpdateChecks();
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {

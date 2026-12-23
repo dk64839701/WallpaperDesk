@@ -23,6 +23,7 @@ internal sealed record AppSettings
     public WidgetSettings Widgets { get; init; } = new();
     public bool RunAtLogin { get; init; }
     public bool StartInTray { get; init; }
+    public bool CheckForUpdates { get; init; }
     public bool WidgetsHidden { get; init; }
     public AppLanguage Language { get; init; }
     public AppTheme Theme { get; init; }

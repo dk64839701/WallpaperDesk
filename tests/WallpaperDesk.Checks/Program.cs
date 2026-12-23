@@ -66,6 +66,7 @@ internal static partial class Program
             CheckWidgetSettings(Path.Combine(root, "widgets"));
             CheckSystemSettings(Path.Combine(root, "system"));
             CheckLanguages(Path.Combine(root, "languages"));
+            CheckReleaseUpdates(Path.Combine(root, "updates"));
             CheckSingleInstance();
             CheckBrandAndSettingsProfiles(Path.Combine(root, "profiles"));
             Console.WriteLine("PASS: Phase 1, Phase 2 and Phase 3 checks complete.");

@@ -208,28 +208,38 @@
                 </StackPanel>
             </TabItem>
             <TabItem Header="{DynamicResource Ui.General}">
-                <StackPanel Margin="24">
-                    <TextBlock Text="{DynamicResource Ui.General}" Style="{StaticResource PageTitle}" />
-                    <CheckBox x:Name="LoginStartupBox" Content="{DynamicResource Ui.RunAtLogin}" Margin="0,0,0,12"
-                              Checked="LoginStartupChanged" Unchecked="LoginStartupChanged" />
-                    <CheckBox x:Name="StartInTrayBox" Content="{DynamicResource Ui.StartInTray}" Margin="0,0,0,8"
-                              Checked="GeneralOptionsChanged" Unchecked="GeneralOptionsChanged" />
-                    <TextBlock Text="{DynamicResource Ui.TrayCloseHint}" TextWrapping="Wrap" Margin="0,0,0,12"
-                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                    <Label Content="{DynamicResource Ui.Language}" Target="{Binding ElementName=LanguageBox}" />
-                    <ComboBox x:Name="LanguageBox" Width="230" HorizontalAlignment="Left" SelectionChanged="GeneralOptionsChanged">
-                        <ComboBoxItem Content="한국어" />
-                        <ComboBoxItem Content="English" />
-                        <ComboBoxItem Content="Azərbaycan dili" />
-                        <ComboBoxItem Content="Türkçe" />
-                    </ComboBox>
-                    <Label Content="{DynamicResource Ui.Theme}" Target="{Binding ElementName=ThemeBox}" Margin="0,12,0,0" />
-                    <ComboBox x:Name="ThemeBox" Width="230" HorizontalAlignment="Left" SelectionChanged="GeneralOptionsChanged">
-                        <ComboBoxItem Content="{DynamicResource Ui.ThemeSystem}" />
-                        <ComboBoxItem Content="{DynamicResource Ui.ThemeLight}" />
-                        <ComboBoxItem Content="{DynamicResource Ui.ThemeDark}" />
-                    </ComboBox>
-                </StackPanel>
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="24">
+                        <TextBlock Text="{DynamicResource Ui.General}" Style="{StaticResource PageTitle}" />
+                        <CheckBox x:Name="LoginStartupBox" Content="{DynamicResource Ui.RunAtLogin}" Margin="0,0,0,12"
+                                  Checked="LoginStartupChanged" Unchecked="LoginStartupChanged" />
+                        <CheckBox x:Name="StartInTrayBox" Content="{DynamicResource Ui.StartInTray}" Margin="0,0,0,8"
+                                  Checked="GeneralOptionsChanged" Unchecked="GeneralOptionsChanged" />
+                        <TextBlock Text="{DynamicResource Ui.TrayCloseHint}" TextWrapping="Wrap" Margin="0,0,0,12"
+                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                        <Label Content="{DynamicResource Ui.Language}" Target="{Binding ElementName=LanguageBox}" />
+                        <ComboBox x:Name="LanguageBox" Width="230" HorizontalAlignment="Left" SelectionChanged="GeneralOptionsChanged">
+                            <ComboBoxItem Content="한국어" />
+                            <ComboBoxItem Content="English" />
+                            <ComboBoxItem Content="Azərbaycan dili" />
+                            <ComboBoxItem Content="Türkçe" />
+                        </ComboBox>
+                        <Label Content="{DynamicResource Ui.Theme}" Target="{Binding ElementName=ThemeBox}" Margin="0,12,0,0" />
+                        <ComboBox x:Name="ThemeBox" Width="230" HorizontalAlignment="Left" SelectionChanged="GeneralOptionsChanged">
+                            <ComboBoxItem Content="{DynamicResource Ui.ThemeSystem}" />
+                            <ComboBoxItem Content="{DynamicResource Ui.ThemeLight}" />
+                            <ComboBoxItem Content="{DynamicResource Ui.ThemeDark}" />
+                        </ComboBox>
+                        <CheckBox x:Name="CheckUpdatesBox" Content="{DynamicResource Ui.CheckUpdatesAutomatically}"
+                                  Margin="0,16,0,8" Checked="GeneralOptionsChanged" Unchecked="GeneralOptionsChanged" />
+                        <WrapPanel>
+                            <Button x:Name="CheckUpdateButton" Content="{DynamicResource Ui.CheckUpdateNow}" Click="CheckUpdateNow" />
+                            <Button x:Name="OpenUpdateButton" Content="{DynamicResource Ui.OpenUpdatePage}" Click="OpenUpdatePageClick" />
+                        </WrapPanel>
+                        <TextBlock x:Name="UpdateStatus" TextWrapping="Wrap" Margin="0,8,0,0"
+                                   AutomationProperties.LiveSetting="Polite" />
+                    </StackPanel>
+                </ScrollViewer>
             </TabItem>
             <TabItem x:Name="AboutTab" Header="{DynamicResource Ui.About}">
                 <StackPanel Margin="24">

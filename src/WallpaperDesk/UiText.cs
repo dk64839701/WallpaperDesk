@@ -7,6 +7,15 @@ internal sealed class UiText(AppLanguage language)
 {
     private static readonly Dictionary<string, (string Korean, string English, string Azerbaijani, string Turkish)> Strings = new(StringComparer.Ordinal)
     {
+        ["CheckUpdatesAutomatically"] = ("업데이트 자동 확인", "Check for updates automatically", "Yeniləmələri avtomatik yoxla", "Güncellemeleri otomatik denetle"),
+        ["CheckUpdateNow"] = ("지금 확인", "Check now", "İndi yoxla", "Şimdi denetle"),
+        ["CheckingUpdate"] = ("업데이트를 확인하는 중입니다.", "Checking for updates…", "Yeniləmələr yoxlanılır…", "Güncellemeler denetleniyor…"),
+        ["NoUpdate"] = ("현재 최신 버전을 사용 중입니다.", "You’re using the latest version.", "Ən son versiyadan istifadə edirsiniz.", "En güncel sürümü kullanıyorsunuz."),
+        ["UpdateCheckFailed"] = ("업데이트를 확인할 수 없습니다. 인터넷 연결을 확인하고 나중에 다시 시도하세요.", "Couldn’t check for updates. Check your connection and try again later.", "Yeniləmələri yoxlamaq mümkün olmadı. İnternet bağlantısını yoxlayıb sonra yenidən cəhd edin.", "Güncellemeler denetlenemedi. İnternet bağlantınızı kontrol edip daha sonra tekrar deneyin."),
+        ["UpdateAvailable"] = ("WallpaperDesk {0} 버전을 사용할 수 있습니다.", "WallpaperDesk {0} is available.", "WallpaperDesk {0} artıq əlçatandır.", "WallpaperDesk {0} sürümü yayımlandı."),
+        ["UpdateNotificationHint"] = ("클릭하여 GitHub 다운로드 페이지를 여세요.", "Click to open the GitHub download page.", "GitHub yükləmə səhifəsini açmaq üçün klikləyin.", "GitHub indirme sayfasını açmak için tıklayın."),
+        ["OpenUpdatePage"] = ("GitHub 다운로드 페이지 열기", "Open GitHub download page", "GitHub yükləmə səhifəsini aç", "GitHub indirme sayfasını aç"),
+        ["OpenUpdatePageFailed"] = ("GitHub 다운로드 페이지를 열 수 없습니다.", "Couldn’t open the GitHub download page.", "GitHub yükləmə səhifəsini açmaq mümkün olmadı.", "GitHub indirme sayfası açılamadı."),
         ["Home"] = ("홈", "Home", "Ana səhifə", "Ana sayfa"),
         ["Wallpaper"] = ("배경화면", "Wallpaper", "Divar kağızı", "Duvar kâğıdı"),
         ["PhotoFolders"] = ("사진 폴더", "Photo folders", "Foto qovluqları", "Fotoğraf klasörleri"),

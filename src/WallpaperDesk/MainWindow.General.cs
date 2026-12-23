@@ -61,8 +61,8 @@ public partial class MainWindow
         Ui.LoadResources(Resources);
         Language = System.Windows.Markup.XmlLanguage.GetLanguage(Ui.Culture.IetfLanguageTag);
         widgets.SetLanguage(Ui);
-        var version = typeof(MainWindow).Assembly.GetName().Version!.ToString(3);
-        VersionLabel.Text = Ui.Format("Version", version);
+        VersionLabel.Text = Ui.Format("Version", ReleaseUpdates.CurrentVersion);
+        RenderUpdateStatus();
     }
 
     private void UpdateGeneralControls()
@@ -70,6 +70,7 @@ public partial class MainWindow
         updatingGeneral = true;
         LoginStartupBox.IsChecked = settings.RunAtLogin;
         StartInTrayBox.IsChecked = settings.StartInTray;
+        CheckUpdatesBox.IsChecked = settings.CheckForUpdates;
         LanguageBox.SelectedIndex = (int)settings.Language;
         ThemeBox.SelectedIndex = (int)settings.Theme;
         updatingGeneral = false;
@@ -125,6 +126,7 @@ public partial class MainWindow
         if (!Save(settings with
             {
                 StartInTray = StartInTrayBox.IsChecked == true,
+                CheckForUpdates = CheckUpdatesBox.IsChecked == true,
                 Language = (AppLanguage)LanguageBox.SelectedIndex,
                 Theme = (AppTheme)ThemeBox.SelectedIndex
             }))
@@ -142,6 +144,8 @@ public partial class MainWindow
         }
         if (settings.Theme != previous.Theme)
             ThemeChanged?.Invoke(settings.Theme);
+        if (settings.CheckForUpdates != previous.CheckForUpdates)
+            ScheduleUpdateCheck();
     }
 
     private void LoginStartupChanged(object sender, RoutedEventArgs e)

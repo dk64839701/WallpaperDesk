@@ -38,6 +38,7 @@ internal sealed class TrayController : IDisposable
             widgets.Click += (_, _) => OnUi(window.ToggleWidgets);
             exit.Click += (_, _) => OnUi(quit);
             icon = new Forms.NotifyIcon { Icon = trayIcon, Text = "WallpaperDesk", ContextMenuStrip = menu };
+            icon.BalloonTipClicked += (_, _) => OnUi(window.OpenUpdatePage);
             icon.MouseDoubleClick += (_, e) =>
             {
                 if (e.Button == Forms.MouseButtons.Left)
@@ -49,6 +50,7 @@ internal sealed class TrayController : IDisposable
                 icon.Dispose();
                 throw;
             }
+            window.UpdateAvailable += ShowUpdate;
         }
         catch
         {
@@ -90,11 +92,18 @@ internal sealed class TrayController : IDisposable
             item.ForeColor = dark ? Drawing.Color.WhiteSmoke : Drawing.SystemColors.MenuText;
     }
 
+    private void ShowUpdate(Version version)
+    {
+        var ui = window.Ui;
+        icon.ShowBalloonTip(5000, ui.Format("UpdateAvailable", version), ui["UpdateNotificationHint"], Forms.ToolTipIcon.Info);
+    }
+
     public void Dispose()
     {
         if (disposed)
             return;
         disposed = true;
+        window.UpdateAvailable -= ShowUpdate;
         icon.Visible = false;
         icon.Dispose();
         menu.Dispose();
