@@ -7,6 +7,14 @@ internal sealed class UiText(AppLanguage language)
 {
     private static readonly Dictionary<string, (string Korean, string English, string Azerbaijani, string Turkish)> Strings = new(StringComparer.Ordinal)
     {
+        ["Manuals"] = ("사용설명서", "User manuals", "İstifadəçi təlimatları", "Kullanım kılavuzları"),
+        ["ManualView"] = ("PDF 보기", "View PDF", "PDF-ə bax", "PDF’yi görüntüle"),
+        ["ManualDownload"] = ("PDF 다운로드", "Download PDF", "PDF-i endir", "PDF’yi indir"),
+        ["ManualPdfFilter"] = ("PDF 문서", "PDF documents", "PDF sənədləri", "PDF belgeleri"),
+        ["ManualDownloading"] = ("사용설명서를 다운로드하는 중입니다.", "Downloading the manual…", "Təlimat endirilir…", "Kılavuz indiriliyor…"),
+        ["ManualSaved"] = ("PDF 사용설명서를 저장했습니다.", "The PDF manual was saved.", "PDF təlimatı saxlanıldı.", "PDF kılavuzu kaydedildi."),
+        ["ManualViewFailed"] = ("브라우저에서 PDF 사용설명서를 열 수 없습니다.", "Couldn’t open the PDF manual in your browser.", "PDF təlimatını brauzerdə açmaq mümkün olmadı.", "PDF kılavuzu tarayıcıda açılamadı."),
+        ["ManualDownloadFailed"] = ("PDF를 저장할 수 없습니다. 인터넷 연결과 저장 위치를 확인하세요.", "Couldn’t save the PDF. Check your connection and the save location.", "PDF-i saxlamaq mümkün olmadı. İnternet bağlantısını və saxlama yerini yoxlayın.", "PDF kaydedilemedi. İnternet bağlantınızı ve kayıt konumunu kontrol edin."),
         ["CheckUpdatesAutomatically"] = ("업데이트 자동 확인", "Check for updates automatically", "Yeniləmələri avtomatik yoxla", "Güncellemeleri otomatik denetle"),
         ["CheckUpdateNow"] = ("지금 확인", "Check now", "İndi yoxla", "Şimdi denetle"),
         ["CheckingUpdate"] = ("업데이트를 확인하는 중입니다.", "Checking for updates…", "Yeniləmələr yoxlanılır…", "Güncellemeler denetleniyor…"),

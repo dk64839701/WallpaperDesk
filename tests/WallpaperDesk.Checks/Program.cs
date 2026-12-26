@@ -66,6 +66,7 @@ internal static partial class Program
             CheckWidgetSettings(Path.Combine(root, "widgets"));
             CheckSystemSettings(Path.Combine(root, "system"));
             CheckLanguages(Path.Combine(root, "languages"));
+            CheckManualDownload(Path.Combine(root, "manuals"));
             CheckReleaseUpdates(Path.Combine(root, "updates"));
             CheckSingleInstance();
             CheckBrandAndSettingsProfiles(Path.Combine(root, "profiles"));

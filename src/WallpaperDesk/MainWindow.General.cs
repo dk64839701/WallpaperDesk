@@ -63,6 +63,7 @@ public partial class MainWindow
         widgets.SetLanguage(Ui);
         VersionLabel.Text = Ui.Format("Version", ReleaseUpdates.CurrentVersion);
         RenderUpdateStatus();
+        ManualLinks.ItemsSource = UserManual.ForLanguage(Ui.Language);
     }
 
     private void UpdateGeneralControls()

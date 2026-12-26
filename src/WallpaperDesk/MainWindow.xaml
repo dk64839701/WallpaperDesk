@@ -276,21 +276,36 @@
                 </ScrollViewer>
             </TabItem>
             <TabItem x:Name="AboutTab" Header="{DynamicResource Ui.About}">
-                <StackPanel Margin="24">
-                    <TextBlock Text="{DynamicResource Ui.About}" Style="{StaticResource PageTitle}" />
-                    <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
-                        <Image x:Name="AboutIcon" Width="64" Height="64" Margin="0,0,16,0" Loaded="LoadAboutIcon" />
-                        <StackPanel VerticalAlignment="Center">
-                            <TextBlock Text="WallpaperDesk" FontSize="23" FontWeight="SemiBold" />
-                            <TextBlock x:Name="VersionLabel" Margin="0,4,0,0" />
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="24">
+                        <TextBlock Text="{DynamicResource Ui.About}" Style="{StaticResource PageTitle}" />
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
+                            <Image x:Name="AboutIcon" Width="64" Height="64" Margin="0,0,16,0" Loaded="LoadAboutIcon" />
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="WallpaperDesk" FontSize="23" FontWeight="SemiBold" />
+                                <TextBlock x:Name="VersionLabel" Margin="0,4,0,0" />
+                            </StackPanel>
                         </StackPanel>
+                        <TextBlock Text="{DynamicResource Ui.AboutDescription}" TextWrapping="Wrap" Margin="0,0,0,16" />
+                        <TextBlock Text="{DynamicResource Ui.Developer}" Margin="0,0,0,5" />
+                        <TextBlock Text="Copyright © 2026 D. Kim" Margin="0,0,0,14" />
+                        <Button x:Name="LicenseButton" Content="{DynamicResource Ui.License}"
+                                HorizontalAlignment="Left" Click="ShowLicenses" />
+                        <TextBlock Text="{DynamicResource Ui.Manuals}" FontSize="19" FontWeight="SemiBold" Margin="0,18,0,8" />
+                        <ItemsControl x:Name="ManualLinks" AutomationProperties.Name="{DynamicResource Ui.Manuals}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <WrapPanel Margin="0,0,0,6" AutomationProperties.Name="{Binding DisplayName}">
+                                        <TextBlock Text="{Binding DisplayName}" Width="126" VerticalAlignment="Center" />
+                                        <Button Content="{DynamicResource Ui.ManualView}" Click="ViewManualClick" />
+                                        <Button Content="{DynamicResource Ui.ManualDownload}" Click="DownloadManualClick" />
+                                    </WrapPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock x:Name="ManualStatus" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
                     </StackPanel>
-                    <TextBlock Text="{DynamicResource Ui.AboutDescription}" TextWrapping="Wrap" Margin="0,0,0,16" />
-                    <TextBlock Text="{DynamicResource Ui.Developer}" Margin="0,0,0,5" />
-                    <TextBlock Text="Copyright © 2026 D. Kim" Margin="0,0,0,14" />
-                    <Button x:Name="LicenseButton" Content="{DynamicResource Ui.License}"
-                            HorizontalAlignment="Left" Click="ShowLicenses" />
-                </StackPanel>
+                </ScrollViewer>
             </TabItem>
         </TabControl>
     </DockPanel>

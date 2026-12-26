@@ -1,5 +1,7 @@
 using System.Diagnostics;
 using System.IO;
+using System.Net;
+using System.Net.Http;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -34,6 +36,10 @@ internal static partial class Program
                     && (string)window.FindResource("Ui.Home") == example.Home
                     && (string)Control<ComboBox>(window, "CalendarFirstDay").Items[1] == example.Monday,
                     $"live UI language transition to {example.Culture}");
+                var manuals = Control<ItemsControl>(window, "ManualLinks").Items.Cast<UserManual>().ToArray();
+                Require(manuals.Length == 4 && manuals[0].Language == example.Language
+                    && manuals[0].DisplayName == example.Name && manuals.Select(manual => manual.Language).Distinct().Count() == 4,
+                    $"About prioritizes the selected language and retains all PDFs in {example.Culture}");
                 var moment = new DateTime(2026, 10, 5, 18, 28, 5);
                 Require(WidgetCalendar.FormatMonth(DateOnly.FromDateTime(moment), ui) == example.Month
                     && WidgetCalendar.FormatDate(moment, WidgetDateFormat.Full, ui).Contains(example.Monday)
@@ -56,6 +62,43 @@ internal static partial class Program
             window.Close();
         }
         Console.WriteLine("PASS: four live UI languages, Unicode labels, widgets and language restoration.");
+    }
+
+    private static void CheckManualDownload(string directory)
+    {
+        Directory.CreateDirectory(directory);
+        var manual = UserManual.ForLanguage(AppLanguage.Turkish).First();
+        var destination = Path.Combine(directory, manual.FileName);
+        Require(manual.ViewUrl.StartsWith("https://github.com/dk64839701/WallpaperDesk/blob/main/docs/manuals/")
+            && manual.ViewUrl.EndsWith("_TR_Illustrated.pdf"), "the browser opens the selected GitHub PDF view");
+        using (var client = new HttpClient(new ManualResponse("%PDF-1.7")))
+            manual.SaveAsync(client, destination, CancellationToken.None).GetAwaiter().GetResult();
+        Require(File.ReadAllText(destination) == "%PDF-1.7", "the selected PDF is saved to the requested location");
+
+        using var invalidClient = new HttpClient(new ManualResponse("<html>Not a PDF</html>"));
+        bool rejected = false;
+        try
+        {
+            manual.SaveAsync(invalidClient, destination, CancellationToken.None).GetAwaiter().GetResult();
+        }
+        catch (InvalidDataException)
+        {
+            rejected = true;
+        }
+        Require(rejected && File.ReadAllText(destination) == "%PDF-1.7"
+            && Directory.GetFiles(directory).Length == 1, "an invalid download preserves the existing PDF");
+        Console.WriteLine("PASS: selected manual URLs, PDF download and existing file protection.");
+    }
+
+    private sealed class ManualResponse(string contents) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            Require(request.Method == HttpMethod.Get
+                && request.RequestUri?.AbsoluteUri == "https://raw.githubusercontent.com/dk64839701/WallpaperDesk/main/docs/manuals/WallpaperDesk_v1.1.0_Manual_TR_Illustrated.pdf",
+                "download the selected manual from the repository");
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(contents) });
+        }
     }
 
     private static void VerifyLanguageRestored(string directory)
@@ -334,6 +377,12 @@ internal static partial class Program
         var language = Control<ComboBox>(window, "LanguageBox");
         language.SelectedIndex = (int)AppLanguage.English;
         Require(Descendants<TextBlock>(tab).Any(text => text.Text == "Developer: D. Kim"), "English About displays the developer");
+        window.UpdateLayout();
+        var manualActions = VisualButtons(Control<ItemsControl>(window, "ManualLinks"))
+            .Select(button => button.Content).ToArray();
+        Require(manualActions.Count(label => Equals(label, "View PDF")) == 4
+            && manualActions.Count(label => Equals(label, "Download PDF")) == 4,
+            "the visible About page provides both actions for all four manuals");
         bool fullLicense = false;
         window.Dispatcher.BeginInvoke(DispatcherPriority.Background, () =>
         {
@@ -344,6 +393,15 @@ internal static partial class Program
         Control<Button>(window, "LicenseButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         Require(fullLicense, "the About button opens the full MIT License");
         language.SelectedIndex = (int)AppLanguage.Korean;
+
+        static IEnumerable<Button> VisualButtons(DependencyObject parent)
+        {
+            if (parent is Button button)
+                yield return button;
+            for (int index = 0; index < VisualTreeHelper.GetChildrenCount(parent); index++)
+                foreach (var child in VisualButtons(VisualTreeHelper.GetChild(parent, index)))
+                    yield return child;
+        }
     }
 
     private static int CheckPreviewHost(string executable)

@@ -57,8 +57,8 @@ public partial class MainWindow : Window
         closing = true;
         timer.Stop();
         updateTimer.Stop();
-        updateLifetime.Cancel();
-        updateLifetime.Dispose();
+        windowLifetime.Cancel();
+        windowLifetime.Dispose();
         widgets.Dispose();
         base.OnClosed(e);
     }

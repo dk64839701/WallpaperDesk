@@ -11,7 +11,7 @@ namespace WallpaperDesk;
 public partial class MainWindow
 {
     private readonly DispatcherTimer updateTimer = new(DispatcherPriority.Background);
-    private readonly CancellationTokenSource updateLifetime = new();
+    private readonly CancellationTokenSource windowLifetime = new();
     private Func<CancellationToken, Task<Version?>> checkRelease = ReleaseUpdates.CheckAsync;
     private bool updateChecksStarted;
     private bool checkingUpdate;
@@ -55,7 +55,7 @@ public partial class MainWindow
         RenderUpdateStatus();
         try
         {
-            var latest = await checkRelease(updateLifetime.Token);
+            var latest = await checkRelease(windowLifetime.Token);
             if (closing || (!manual && !settings.CheckForUpdates))
                 return;
             availableUpdate = latest;
