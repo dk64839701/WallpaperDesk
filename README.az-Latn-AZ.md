@@ -1,4 +1,4 @@
-# WallpaperDesk v1.1.1 istifadəçi təlimatı
+# WallpaperDesk v1.1.2 istifadəçi təlimatı
 
 [한국어](README.md) · [English](README.en-US.md) · **Azərbaycan dili** · [Türkçe](README.tr-TR.md)
 
@@ -6,10 +6,10 @@ WallpaperDesk Windows 11 x64-də kompüterinizdəki fotolardan istifadə edərə
 
 ## Endirmə və quraşdırma
 
-- **Quraşdırılan versiya.** `WallpaperDesk-Setup-v1.1.1-x64.exe` faylını işə salın. Yalnız cari istifadəçi üçün quraşdırmanın standart qovluğu `%LOCALAPPDATA%\Programs\WallpaperDesk` yoludur. Bütün istifadəçilər üçün quraşdırma inzibatçı icazəsi tələb edir və standart olaraq `%ProgramFiles%\WallpaperDesk` qovluğundan istifadə edir. İlk quraşdırmada qovluğu dəyişə bilərsiniz. Proqram Başlat menyusuna əlavə olunur. İş masasında qısayol yaratmaq və Windows-a girişdə avtomatik başlatmaq seçimə bağlıdır.
-- **Quraşdırılmadan işləyən versiya.** `WallpaperDesk-Portable-v1.1.1-x64.exe` faylını birbaşa açın. Faylı köçürməzdən və ya əvəz etməzdən əvvəl bildiriş sahəsindəki menyudan proqramı bağlayın. Faylın yerini dəyişsəniz və girişdə avtomatik başlatmadan istifadə edirsinizsə, **Ümumi ayarlar** bölməsində bu seçimi yenidən qurun.
+- **Quraşdırılan versiya.** `WallpaperDesk-Setup-v1.1.2-x64.exe` faylını işə salın. Yalnız cari istifadəçi üçün quraşdırmanın standart qovluğu `%LOCALAPPDATA%\Programs\WallpaperDesk` yoludur. Bütün istifadəçilər üçün quraşdırma inzibatçı icazəsi tələb edir və standart olaraq `%ProgramFiles%\WallpaperDesk` qovluğundan istifadə edir. İlk quraşdırmada qovluğu dəyişə bilərsiniz. Proqram Başlat menyusuna əlavə olunur. İş masasında qısayol yaratmaq və Windows-a girişdə avtomatik başlatmaq seçimə bağlıdır.
+- **Quraşdırılmadan işləyən versiya.** `WallpaperDesk-Portable-v1.1.2-x64.exe` faylını birbaşa açın. Faylı köçürməzdən və ya əvəz etməzdən əvvəl bildiriş sahəsindəki menyudan proqramı bağlayın. Faylın yerini dəyişsəniz və girişdə avtomatik başlatmadan istifadə edirsinizsə, **Ümumi ayarlar** bölməsində bu seçimi yenidən qurun.
 
-[WallpaperDesk v1.1.1-ı endir](https://github.com/dk64839701/WallpaperDesk/releases/tag/v1.1.1)
+[WallpaperDesk v1.1.2-ı endir](https://github.com/dk64839701/WallpaperDesk/releases/tag/v1.1.2)
 
 EXE faylları rəqəmsal imza ilə imzalanmayıb. Buna görə Windows SmartScreen naşir barədə xəbərdarlıq göstərə bilər. Faylları rəsmi buraxılış səhifəsindən endirin.
 
@@ -41,7 +41,7 @@ Ayarlar pəncərəsini bağladıqda proqram bildiriş sahəsində işləməyə d
 Dörd dildə PDF sənədlərini açmaq və ya saxlamaq üçün **Proqram haqqında → İstifadəçi təlimatları** bölməsinə keçin. [Azərbaycanca PDF təlimatı](https://github.com/dk64839701/WallpaperDesk/blob/main/docs/manuals/WallpaperDesk_Manual_AZ_Illustrated.pdf)
 
 - **Ümumi ayarlar** bölməsində **İndi yoxla** düyməsinə basın və ya **Yeniləmələri avtomatik yoxla** seçimini aktivləşdirin. Avtomatik yoxlama standart olaraq söndürülüb. Aktiv olduqda proqram açıldıqdan təxminən 30 saniyə sonra və işlədiyi müddətdə gündə bir dəfə yoxlama aparılır. Yeni versiya varsa, bildiriş və ayarlar düyməsi GitHub endirmə səhifəsini açır. Faylı özünüz endirib işə salın.
-- Quraşdırılmış v1.1.0-ı yeniləmək üçün bildiriş sahəsindən proqramı bağlayın və əvvəlki quraşdırma rejimi ilə eyni qovluğu seçərək v1.1.1 quraşdırıcısını işə salın. Rejimi və ya qovluğu dəyişmək istəyirsinizsə, əvvəlcə mövcud versiyanı silin. Quraşdırılmadan işləyən versiyanı yeniləmək üçün proqramı bağlayıb köhnə EXE faylını yenisi ilə əvəz edin.
+- Quraşdırılmış v1.1.1-ı yeniləmək üçün bildiriş sahəsindən proqramı bağlayın və əvvəlki quraşdırma rejimi ilə eyni qovluğu seçərək v1.1.2 quraşdırıcısını işə salın. Rejimi və ya qovluğu dəyişmək istəyirsinizsə, əvvəlcə mövcud versiyanı silin. Quraşdırılmadan işləyən versiyanı yeniləmək üçün proqramı bağlayıb köhnə EXE faylını yenisi ilə əvəz edin.
 - Proqramı silmək üçün **Windows ayarları → Tətbiqlər → Quraşdırılmış tətbiqlər → WallpaperDesk → Sil** yolunu izləyin. Quraşdırılmadan işləyən versiyanı silmək üçün proqramı bağlayıb EXE faylını silin.
 
 Hər iki versiya Windows hesabınız üçün `%LOCALAPPDATA%\WallpaperDesk\settings.json` faylındakı eyni ayarlardan istifadə edir. Yeniləmə və silmə zamanı bu ayarlar saxlanılır.

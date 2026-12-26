@@ -1,4 +1,4 @@
-# WallpaperDesk v1.1.1 User Guide
+# WallpaperDesk v1.1.2 User Guide
 
 [한국어](README.md) · **English** · [Azərbaycan dili](README.az-Latn-AZ.md) · [Türkçe](README.tr-TR.md)
 
@@ -6,10 +6,10 @@ WallpaperDesk rotates your local photos as desktop wallpapers and displays the d
 
 ## Download and install
 
-- **Installed edition.** Run `WallpaperDesk-Setup-v1.1.1-x64.exe`. **Install for me only** uses `%LOCALAPPDATA%\Programs\WallpaperDesk` by default. **Install for all users** requires administrator permission and defaults to `%ProgramFiles%\WallpaperDesk`. Choose a different folder during a new installation if needed. Setup adds an entry to the Start menu. The desktop shortcut and Windows sign-in startup are optional.
-- **Portable edition.** Open `WallpaperDesk-Portable-v1.1.1-x64.exe` directly. Exit the app from the system tray before moving or replacing the file. If you move it, reconfigure sign-in startup in **General** if you use that option.
+- **Installed edition.** Run `WallpaperDesk-Setup-v1.1.2-x64.exe`. **Install for me only** uses `%LOCALAPPDATA%\Programs\WallpaperDesk` by default. **Install for all users** requires administrator permission and defaults to `%ProgramFiles%\WallpaperDesk`. Choose a different folder during a new installation if needed. Setup adds an entry to the Start menu. The desktop shortcut and Windows sign-in startup are optional.
+- **Portable edition.** Open `WallpaperDesk-Portable-v1.1.2-x64.exe` directly. Exit the app from the system tray before moving or replacing the file. If you move it, reconfigure sign-in startup in **General** if you use that option.
 
-[Download WallpaperDesk v1.1.1](https://github.com/dk64839701/WallpaperDesk/releases/tag/v1.1.1)
+[Download WallpaperDesk v1.1.2](https://github.com/dk64839701/WallpaperDesk/releases/tag/v1.1.2)
 
 The executables are unsigned, so Windows SmartScreen may display a publisher warning. Use the files from the official release page.
 
@@ -41,7 +41,7 @@ Closing Settings leaves the app running in the tray. Use the tray menu to reopen
 Open **About → User manuals** to view or save the PDFs in all four languages. [English PDF user guide](https://github.com/dk64839701/WallpaperDesk/blob/main/docs/manuals/WallpaperDesk_Manual_EN_Illustrated.pdf)
 
 - In **General**, choose **Check now**, or turn on **Check for updates automatically**. Automatic checks are off by default. When enabled, the app checks about 30 seconds after starting and then once a day while it runs. If an update is found, the tray notification and Settings button open the GitHub download page. Download and run the file yourself.
-- To upgrade the installed edition from v1.1.0, exit the app from the tray and run the v1.1.1 installer using the same installation scope and folder. If you want to change the scope or folder, uninstall the existing copy first. To upgrade the portable edition, exit the app and replace the old EXE.
+- To upgrade the installed edition from v1.1.1, exit the app from the tray and run the v1.1.2 installer using the same installation scope and folder. If you want to change the scope or folder, uninstall the existing copy first. To upgrade the portable edition, exit the app and replace the old EXE.
 - To uninstall the installed edition, go to **Windows Settings → Apps → Installed apps → WallpaperDesk → Uninstall**. For the portable edition, exit the app before deleting its EXE.
 
 Both editions share the same settings for your Windows account at `%LOCALAPPDATA%\WallpaperDesk\settings.json`. Upgrading or uninstalling preserves these settings.

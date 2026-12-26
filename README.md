@@ -1,4 +1,4 @@
-# WallpaperDesk v1.1.1 사용설명서
+# WallpaperDesk v1.1.2 사용설명서
 
 **한국어** · [English](README.en-US.md) · [Azərbaycan dili](README.az-Latn-AZ.md) · [Türkçe](README.tr-TR.md)
 
@@ -6,10 +6,10 @@ WallpaperDesk는 Windows 11 x64에서 로컬 사진으로 배경화면을 바꾸
 
 ## 다운로드 및 설치
 
-- **설치형**은 `WallpaperDesk-Setup-v1.1.1-x64.exe`를 실행합니다. **현재 사용자만** 설치하는 기본 경로는 `%LOCALAPPDATA%\Programs\WallpaperDesk`입니다. **모든 사용자용** 설치에는 관리자 권한이 필요하며 기본 경로는 `%ProgramFiles%\WallpaperDesk`입니다. 새로 설치할 때 경로를 변경할 수 있습니다. 시작 메뉴에 자동 등록되며, 바탕화면 바로가기와 로그인 자동 실행은 설치 중에 선택할 수 있습니다.
-- **무설치형**은 `WallpaperDesk-Portable-v1.1.1-x64.exe`를 바로 실행합니다. 실행 파일을 이동하거나 교체하기 전에 트레이에서 종료하세요. 파일을 이동한 뒤에는 로그인 자동 실행이 필요한 경우 **일반 설정**에서 다시 설정합니다.
+- **설치형**은 `WallpaperDesk-Setup-v1.1.2-x64.exe`를 실행합니다. **현재 사용자만** 설치하는 기본 경로는 `%LOCALAPPDATA%\Programs\WallpaperDesk`입니다. **모든 사용자용** 설치에는 관리자 권한이 필요하며 기본 경로는 `%ProgramFiles%\WallpaperDesk`입니다. 새로 설치할 때 경로를 변경할 수 있습니다. 시작 메뉴에 자동 등록되며, 바탕화면 바로가기와 로그인 자동 실행은 설치 중에 선택할 수 있습니다.
+- **무설치형**은 `WallpaperDesk-Portable-v1.1.2-x64.exe`를 바로 실행합니다. 실행 파일을 이동하거나 교체하기 전에 트레이에서 종료하세요. 파일을 이동한 뒤에는 로그인 자동 실행이 필요한 경우 **일반 설정**에서 다시 설정합니다.
 
-[WallpaperDesk v1.1.1 다운로드](https://github.com/dk64839701/WallpaperDesk/releases/tag/v1.1.1)
+[WallpaperDesk v1.1.2 다운로드](https://github.com/dk64839701/WallpaperDesk/releases/tag/v1.1.2)
 
 EXE가 디지털 서명되지 않아 Windows SmartScreen에서 게시자 경고를 표시할 수 있습니다. 공식 릴리스 페이지에서 다운로드하세요.
 
@@ -42,7 +42,7 @@ JPG, JPEG, PNG, BMP, WebP를 지원합니다. WebP가 열리지 않으면 Window
 **프로그램 정보 → 사용설명서**에서 네 언어의 PDF를 보거나 저장할 수 있습니다. [한국어 PDF 사용설명서](https://github.com/dk64839701/WallpaperDesk/blob/main/docs/manuals/WallpaperDesk_Manual_KO_Illustrated.pdf)
 
 - **일반 설정**에서 **지금 확인**을 누르거나 **업데이트 자동 확인**을 켭니다. 자동 확인은 기본적으로 꺼져 있습니다. 켜면 앱을 시작한 뒤 약 30초 후에 확인하고, 실행 중 하루에 한 번 확인합니다. 새 버전이 있으면 트레이 알림이나 설정의 버튼에서 GitHub 다운로드 페이지를 엽니다. 설치 파일은 직접 다운로드해 실행합니다.
-- 설치형 v1.1.0에서 업데이트하려면 트레이에서 프로그램을 종료한 후 v1.1.1 설치 파일을 실행하고 기존 설치 방식과 경로를 선택합니다. 설치 방식이나 경로를 바꾸려면 먼저 기존 설치를 제거합니다. 무설치형은 종료한 뒤 기존 EXE를 새 파일로 교체합니다.
+- 설치형 v1.1.1에서 업데이트하려면 트레이에서 프로그램을 종료한 후 v1.1.2 설치 파일을 실행하고 기존 설치 방식과 경로를 선택합니다. 설치 방식이나 경로를 바꾸려면 먼저 기존 설치를 제거합니다. 무설치형은 종료한 뒤 기존 EXE를 새 파일로 교체합니다.
 - 설치형을 제거하려면 **Windows 설정 → 앱 → 설치된 앱 → WallpaperDesk → 제거**를 선택합니다. 무설치형은 종료 후 EXE 파일을 삭제합니다.
 
 두 버전은 같은 Windows 계정의 `%LOCALAPPDATA%\WallpaperDesk\settings.json`을 사용합니다. 업데이트하거나 제거해도 사용자 설정은 보존됩니다.

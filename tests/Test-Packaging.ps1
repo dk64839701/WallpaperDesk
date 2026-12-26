@@ -1,7 +1,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string] $PreviousSetup,
-    [string] $Version = '1.1.1',
+    [string] $Version = '1.1.2',
     [string] $QaSetup,
     [switch] $AllUsers
 )
