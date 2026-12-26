@@ -1,7 +1,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string] $PreviousSetup,
-    [string] $Version = '1.1.0',
+    [string] $Version = '1.1.1',
     [string] $QaSetup,
     [switch] $AllUsers
 )
@@ -103,6 +103,9 @@ try {
     Invoke-Setup $setup 'upgrade'
     $installedExe = Assert-Installed $Version
     if ((Get-UserPreferences) -cne $baseline) { throw 'The upgrade changed the existing preferences.' }
+    if (Get-ChildItem -LiteralPath $install -Recurse -File -Filter '*.pdf') {
+        throw 'PDF manuals must be served from the repository.'
+    }
     Invoke-Setup $setup 'disable-login' @($mode,'/TASKS=desktopicon')
     if ($runKey.GetValueNames() -contains $runName) { throw 'Deselecting the startup task kept its login registration.' }
     Invoke-Setup $setup 'enable-login' @($mode,'/TASKS=desktopicon,startup')

@@ -1,4 +1,4 @@
-# WallpaperDesk v1.1.0 Kullanım Kılavuzu
+# WallpaperDesk v1.1.1 Kullanım Kılavuzu
 
 [한국어](README.md) · [English](README.en-US.md) · [Azərbaycan dili](README.az-Latn-AZ.md) · **Türkçe**
 
@@ -6,10 +6,10 @@ WallpaperDesk, Windows 11 x64’te bilgisayarınızdaki fotoğraflarla duvar kâ
 
 ## İndirme ve kurulum
 
-- **Kurulumlu sürüm.** `WallpaperDesk-Setup-v1.1.0-x64.exe` dosyasını çalıştırın. Yalnızca geçerli kullanıcı için varsayılan klasör `%LOCALAPPDATA%\Programs\WallpaperDesk` yoludur. Tüm kullanıcılar için kurulum yönetici izni gerektirir ve varsayılan olarak `%ProgramFiles%\WallpaperDesk` klasörünü kullanır. Yeni kurulum sırasında klasörü değiştirebilirsiniz. Başlat menüsü kısayolu eklenir. Masaüstü kısayolu ve Windows’ta oturum açıldığında çalıştırma isteğe bağlıdır.
-- **Taşınabilir sürüm.** `WallpaperDesk-Portable-v1.1.0-x64.exe` dosyasını doğrudan açın. Dosyayı taşımadan veya değiştirmeden önce bildirim alanındaki menüden uygulamayı kapatın. Dosyayı taşıdıysanız ve otomatik başlatmayı kullanıyorsanız, **Genel ayarlar** bölümünden bu seçeneği yeniden yapılandırın.
+- **Kurulumlu sürüm.** `WallpaperDesk-Setup-v1.1.1-x64.exe` dosyasını çalıştırın. Yalnızca geçerli kullanıcı için varsayılan klasör `%LOCALAPPDATA%\Programs\WallpaperDesk` yoludur. Tüm kullanıcılar için kurulum yönetici izni gerektirir ve varsayılan olarak `%ProgramFiles%\WallpaperDesk` klasörünü kullanır. Yeni kurulum sırasında klasörü değiştirebilirsiniz. Başlat menüsü kısayolu eklenir. Masaüstü kısayolu ve Windows’ta oturum açıldığında çalıştırma isteğe bağlıdır.
+- **Taşınabilir sürüm.** `WallpaperDesk-Portable-v1.1.1-x64.exe` dosyasını doğrudan açın. Dosyayı taşımadan veya değiştirmeden önce bildirim alanındaki menüden uygulamayı kapatın. Dosyayı taşıdıysanız ve otomatik başlatmayı kullanıyorsanız, **Genel ayarlar** bölümünden bu seçeneği yeniden yapılandırın.
 
-[WallpaperDesk v1.1.0’ı indir](https://github.com/dk64839701/WallpaperDesk/releases/tag/v1.1.0)
+[WallpaperDesk v1.1.1’ı indir](https://github.com/dk64839701/WallpaperDesk/releases/tag/v1.1.1)
 
 EXE dosyaları dijital olarak imzalanmamıştır. Windows SmartScreen yayıncıyla ilgili bir uyarı gösterebilir. Dosyaları resmî sürüm sayfasından indirin.
 
@@ -38,8 +38,10 @@ Ayarlar penceresini kapattığınızda uygulama bildirim alanında çalışmaya 
 
 ## Güncelleme denetimi, yükseltme ve kaldırma
 
+Dört dildeki PDF’leri görüntülemek veya kaydetmek için **Hakkında → Kullanım kılavuzları** bölümünü açın.
+
 - **Genel ayarlar** bölümünde **Şimdi denetle** düğmesine basın veya **Güncellemeleri otomatik denetle** seçeneğini açın. Otomatik denetim varsayılan olarak kapalıdır. Açıldığında uygulama başlatıldıktan yaklaşık 30 saniye sonra ve çalışırken günde bir kez denetim yapılır. Yeni sürüm bulunursa bildirim veya ayarlardaki düğme GitHub indirme sayfasını açar. Dosyayı kendiniz indirip çalıştırın.
-- Kurulumlu v1.0.0 sürümünü yükseltmek için uygulamayı bildirim alanından kapatın. v1.1.0 kurulum dosyasını çalıştırarak aynı kurulum kapsamını ve klasörünü seçin. Kapsamı veya klasörü değiştirmek için önce mevcut kurulumu kaldırın. Taşınabilir sürümü yükseltmek için uygulamayı kapatıp eski EXE dosyasını yenisiyle değiştirin.
+- Kurulumlu v1.1.0 sürümünü yükseltmek için uygulamayı bildirim alanından kapatın. v1.1.1 kurulum dosyasını çalıştırarak aynı kurulum kapsamını ve klasörünü seçin. Kapsamı veya klasörü değiştirmek için önce mevcut kurulumu kaldırın. Taşınabilir sürümü yükseltmek için uygulamayı kapatıp eski EXE dosyasını yenisiyle değiştirin.
 - Kurulumlu sürümü kaldırmak için **Windows Ayarları → Uygulamalar → Yüklü uygulamalar → WallpaperDesk → Kaldır** yolunu izleyin. Taşınabilir sürümü kaldırmak için uygulamayı kapatıp EXE dosyasını silin.
 
 Her iki sürüm de Windows hesabınız için `%LOCALAPPDATA%\WallpaperDesk\settings.json` dosyasındaki aynı ayarları kullanır. Güncelleme veya kaldırma sırasında ayarlar korunur.
