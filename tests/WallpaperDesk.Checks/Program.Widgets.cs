@@ -68,6 +68,13 @@ internal static partial class Program
                 && ((SolidColorBrush)frame.Background).Color.A == 128
                 && ((ScaleTransform)frame.LayoutTransform).ScaleX == 1.2
                 && sample.FontSize == 18, "calendar renders today's highlight, appearance and scale");
+            sample.ApplyAppearance(new WidgetSettings
+            {
+                Calendar = new WidgetStyle { Foreground = "#F0E0C0", BackgroundOpacity = 0 }
+            });
+            Require(((SolidColorBrush)frame.Background).Color.A == 0
+                && ((SolidColorBrush)sample.Foreground).Color.A == 255
+                && frame.Opacity == 1, "a transparent calendar background keeps the calendar text opaque");
             sample.Render(new WidgetSettings(), now, new DateOnly(2024, 1, 1));
             Require(Descendants<Border>(frame).All(cell => !AutomationProperties.GetName(cell).StartsWith("오늘")),
                 "different month has no today highlight");
@@ -84,7 +91,8 @@ internal static partial class Program
             {
                 ShowDate = true, ShowClock = true, Use24Hour = false, DateFormat = WidgetDateFormat.IsoWeekday,
                 Date = new WidgetStyle { Font = "Tahoma", FontSize = 21, Foreground = "#DDEEFF" },
-                Clock = new WidgetStyle { Font = "Consolas", FontSize = 49, Foreground = "#FFBB22" }
+                Clock = new WidgetStyle { Font = "Consolas", FontSize = 49, Foreground = "#FFBB22" },
+                DateClockFrame = new WidgetFrame(100, "#182020", 0, true)
             };
             combined.ApplyAppearance(options);
             combined.Render(options, now, leapMonth);
@@ -96,6 +104,9 @@ internal static partial class Program
                 && labels[1].FontFamily.Source == "Tahoma" && labels[1].FontSize == 21
                 && ((SolidColorBrush)labels[1].Foreground).Color == Color.FromRgb(221, 238, 255),
                 "independent fonts, sizes, and colors");
+            var frame = (Border)((Viewbox)combined.Content).Child;
+            Require(((SolidColorBrush)frame.Background).Color.A == 0 && frame.Opacity == 1,
+                "the date and clock background can be transparent without fading either readout");
             combined.ApplyAppearance(options with { ShowClock = false });
             Require(labels[0].Visibility == Visibility.Collapsed && labels[1].Visibility == Visibility.Visible,
                 "the combined widget can hide only the clock");
@@ -168,8 +179,14 @@ internal static partial class Program
             Control<ComboBox>(window, "DateFormatBox").SelectedIndex = (int)WidgetDateFormat.IsoWeekday;
             Control<ComboBox>(window, "CalendarFirstDay").SelectedIndex = (int)DayOfWeek.Monday;
             EditAppearance(window, WidgetKind.Date, 21, 125, "#DDFFCC", "#201030", 37, false);
-            EditAppearance(window, WidgetKind.Clock, 49, 80, "#AAEEDD", "#182020", 0, true);
-            EditAppearance(window, WidgetKind.Calendar, 18, 145, "#FEDCBA", "#123456", 100, false);
+            EditAppearance(window, WidgetKind.Clock, 49, 80, "#AAEEDD", "#000000", 0, true);
+            SetBackgroundRgb(window, 0x18, 0x20, 0x20);
+            EditAppearance(window, WidgetKind.Calendar, 18, 145, "#FEDCBA", "#000000", 100, false);
+            SetBackgroundRgb(window, 0x12, 0x34, 0x56);
+            Control<ComboBox>(window, "WidgetTarget").SelectedIndex = (int)WidgetKind.Date;
+            Require(Control<TextBox>(window, "WidgetBackground").Text == "#182020"
+                && Control<Slider>(window, "WidgetOpacity").Value == 0
+                && Control<Slider>(window, "WidgetRed").Value == 0x18, "date and clock share a frame distinct from the calendar");
         }
         finally
         {
@@ -187,8 +204,15 @@ internal static partial class Program
         Control<TextBox>(window, "WidgetScale").Text = scale.ToString(CultureInfo.InvariantCulture);
         Control<TextBox>(window, "WidgetForeground").Text = foreground;
         Control<TextBox>(window, "WidgetBackground").Text = background;
-        Control<TextBox>(window, "WidgetOpacity").Text = opacity.ToString(CultureInfo.InvariantCulture);
+        Control<Slider>(window, "WidgetOpacity").Value = opacity;
         Control<CheckBox>(window, "WidgetLocked").IsChecked = locked;
+    }
+
+    private static void SetBackgroundRgb(MainWindow window, int red, int green, int blue)
+    {
+        Control<Slider>(window, "WidgetRed").Value = red;
+        Control<Slider>(window, "WidgetGreen").Value = green;
+        Control<Slider>(window, "WidgetBlue").Value = blue;
     }
 
     private static void VerifyRestoredWidgets(string directory)
@@ -221,7 +245,10 @@ internal static partial class Program
             Control<ComboBox>(window, "WidgetTarget").SelectedIndex = (int)WidgetKind.Calendar;
             Require(Control<TextBox>(window, "WidgetScale").Text == "145"
                 && Control<ComboBox>(window, "WidgetFont").SelectedItem as string == "Verdana"
-                && Control<CheckBox>(window, "WidgetLocked").IsChecked == false, "settings window restores calendar appearance");
+                && Control<CheckBox>(window, "WidgetLocked").IsChecked == false
+                && Control<TextBox>(window, "WidgetBackground").Text == "#123456"
+                && Control<Slider>(window, "WidgetOpacity").Value == 100
+                && Control<Slider>(window, "WidgetBlue").Value == 0x56, "settings window restores calendar appearance");
             Require(Control<ComboBox>(window, "DateFormatBox").SelectedItem is "2026-12-20 (일)",
                 "date format dropdown displays and restores the new example");
         }

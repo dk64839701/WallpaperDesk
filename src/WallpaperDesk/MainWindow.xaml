@@ -178,13 +178,47 @@
                             </StackPanel>
                             <StackPanel Margin="0,0,12,8">
                                 <Label Content="{DynamicResource Ui.Background}" Target="{Binding ElementName=WidgetBackground}" />
-                                <TextBox x:Name="WidgetBackground" Width="120" HorizontalAlignment="Left"
-                                         MaxLength="7" TextChanged="WidgetStyleChanged" />
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBox x:Name="WidgetBackground" Width="120" MaxLength="7"
+                                             TextChanged="WidgetStyleChanged" />
+                                    <ToggleButton x:Name="WidgetBackgroundPicker" Margin="6,0,0,0" Padding="6,4"
+                                                  ToolTip="{DynamicResource Ui.ChooseBackground}"
+                                                  AutomationProperties.Name="{DynamicResource Ui.ChooseBackground}">
+                                        <Border x:Name="WidgetBackgroundSwatch" Width="20" Height="16" CornerRadius="2"
+                                                BorderThickness="1" BorderBrush="{DynamicResource TextFillColorSecondaryBrush}" />
+                                    </ToggleButton>
+                                </StackPanel>
+                                <Popup x:Name="WidgetColorPopup" PlacementTarget="{Binding ElementName=WidgetBackgroundPicker}"
+                                       Placement="Bottom" AllowsTransparency="True" StaysOpen="False"
+                                       IsOpen="{Binding IsChecked, ElementName=WidgetBackgroundPicker, Mode=TwoWay}"
+                                       Opened="WidgetColorPickerOpened">
+                                    <Border Padding="12" Width="240" CornerRadius="6" BorderThickness="1"
+                                            Background="{DynamicResource ApplicationBackgroundBrush}"
+                                            BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+                                            PreviewKeyDown="WidgetColorPickerKeyDown">
+                                        <StackPanel>
+                                            <Label Content="{DynamicResource Ui.ColorRed}" Target="{Binding ElementName=WidgetRed}" />
+                                            <Slider x:Name="WidgetRed" Maximum="255" TickFrequency="1" IsSnapToTickEnabled="True"
+                                                    AutomationProperties.Name="{DynamicResource Ui.ColorRed}" ValueChanged="WidgetRgbChanged" />
+                                            <Label Content="{DynamicResource Ui.ColorGreen}" Target="{Binding ElementName=WidgetGreen}" />
+                                            <Slider x:Name="WidgetGreen" Maximum="255" TickFrequency="1" IsSnapToTickEnabled="True"
+                                                    AutomationProperties.Name="{DynamicResource Ui.ColorGreen}" ValueChanged="WidgetRgbChanged" />
+                                            <Label Content="{DynamicResource Ui.ColorBlue}" Target="{Binding ElementName=WidgetBlue}" />
+                                            <Slider x:Name="WidgetBlue" Maximum="255" TickFrequency="1" IsSnapToTickEnabled="True"
+                                                    AutomationProperties.Name="{DynamicResource Ui.ColorBlue}" ValueChanged="WidgetRgbChanged" />
+                                        </StackPanel>
+                                    </Border>
+                                </Popup>
                             </StackPanel>
                             <StackPanel Margin="0,0,12,8">
                                 <Label Content="{DynamicResource Ui.Opacity}" Target="{Binding ElementName=WidgetOpacity}" />
-                                <TextBox x:Name="WidgetOpacity" Width="100" HorizontalAlignment="Left"
-                                         MaxLength="3" TextChanged="WidgetStyleChanged" />
+                                <StackPanel Orientation="Horizontal">
+                                    <Slider x:Name="WidgetOpacity" Width="125" Maximum="100" TickFrequency="1"
+                                            SmallChange="1" LargeChange="10" IsSnapToTickEnabled="True"
+                                            AutomationProperties.Name="{DynamicResource Ui.Opacity}"
+                                            VerticalAlignment="Center" ValueChanged="WidgetStyleChanged" />
+                                    <TextBlock x:Name="WidgetOpacityValue" Margin="8,0,0,0" MinWidth="42" VerticalAlignment="Center" />
+                                </StackPanel>
                             </StackPanel>
                         </WrapPanel>
                     </StackPanel>

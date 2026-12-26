@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
@@ -222,6 +223,7 @@ internal static partial class Program
         CheckLocalizedLayout(window);
         Control<CheckBox>(window, "DateVisible").IsChecked = true;
         Require(Application.Current.Windows.OfType<WidgetWindow>().Any(), "setting shows desktop widgets");
+        CheckLiveWidgetBackground(window);
         window.ToggleWidgets();
         Require(!Application.Current.Windows.OfType<WidgetWindow>().Any() && store.Load().Settings.Widgets.ShowDate,
             "global hide preserves individual widget preferences");
@@ -245,6 +247,40 @@ internal static partial class Program
         Require(applied.Count > count, "background rotation continues after Settings closes");
         window.OpenSettings();
         Require(window.IsVisible, "can reopen the same settings window");
+    }
+
+    private static void CheckLiveWidgetBackground(MainWindow window)
+    {
+        Control<TabItem>(window, "DateClockTab").IsSelected = true;
+        Control<CheckBox>(window, "CalendarVisible").IsChecked = true;
+        var target = Control<ComboBox>(window, "WidgetTarget");
+        var swatch = Control<ToggleButton>(window, "WidgetBackgroundPicker");
+        var popup = Control<Popup>(window, "WidgetColorPopup");
+        var opacity = Control<Slider>(window, "WidgetOpacity");
+        target.SelectedIndex = (int)WidgetKind.Date;
+        swatch.BringIntoView();
+        window.UpdateLayout();
+        swatch.IsChecked = true;
+        WaitFor(() => popup.IsOpen && popup.Child.IsVisible, TimeSpan.FromSeconds(2));
+        Require(popup.IsOpen && popup.Child.IsVisible, "the color picker opens from its swatch");
+        SetBackgroundRgb(window, 12, 34, 56);
+        swatch.IsChecked = false;
+        opacity.Value = 0;
+        target.SelectedIndex = (int)WidgetKind.Calendar;
+        SetBackgroundRgb(window, 80, 100, 120);
+        opacity.Value = 60;
+
+        var overlays = Application.Current.Windows.OfType<WidgetWindow>().ToArray();
+        Require(overlays.Any(w => w.Panel == WidgetPanel.DateClock) && overlays.Any(w => w.Panel == WidgetPanel.Calendar),
+            "both widget windows are present during live preview");
+        foreach (var widget in overlays)
+        {
+            var frame = (Border)((Viewbox)widget.Content).Child;
+            var expected = widget.Panel == WidgetPanel.Calendar ? Color.FromArgb(153, 80, 100, 120) : Color.FromArgb(0, 12, 34, 56);
+            Require(((SolidColorBrush)frame.Background).Color == expected && frame.Opacity == 1,
+                "visible widgets update their own background immediately");
+        }
+        Console.WriteLine("PASS: live color picker and independent opacity changes on desktop widget windows.");
     }
 
     private static void CheckLocalizedLayout(MainWindow window)

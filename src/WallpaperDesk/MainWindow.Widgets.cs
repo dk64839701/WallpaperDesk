@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Windows;
 using System.Windows.Interop;
+using System.Windows.Input;
 using System.Windows.Media;
 
 namespace WallpaperDesk;
@@ -9,6 +10,7 @@ public partial class MainWindow
 {
     private readonly DesktopWidgets widgets;
     private bool updatingWidgets = true;
+    private bool updatingBackgroundPicker;
     private bool widgetsStarted;
     private string[]? systemFonts;
 
@@ -88,8 +90,42 @@ public partial class MainWindow
         WidgetScale.Text = frame.Scale.ToString(CultureInfo.InvariantCulture);
         WidgetForeground.Text = style.Foreground;
         WidgetBackground.Text = frame.Background;
-        WidgetOpacity.Text = frame.BackgroundOpacity.ToString(CultureInfo.InvariantCulture);
+        UpdateBackgroundPicker(frame.Background);
+        WidgetOpacity.Value = frame.BackgroundOpacity;
+        UpdateOpacityLabel(frame.BackgroundOpacity);
         UpdatePositionHint();
+    }
+
+    private void UpdateBackgroundPicker(string background)
+    {
+        if (!WidgetStyle.TryColor(background, out var color))
+            return;
+        updatingBackgroundPicker = true;
+        WidgetBackgroundSwatch.Background = new SolidColorBrush(color);
+        WidgetRed.Value = color.R;
+        WidgetGreen.Value = color.G;
+        WidgetBlue.Value = color.B;
+        updatingBackgroundPicker = false;
+    }
+
+    private void UpdateOpacityLabel(int opacity) => WidgetOpacityValue.Text = (opacity / 100.0).ToString("P0", Ui.Culture);
+
+    private void WidgetColorPickerOpened(object? sender, EventArgs e) => WidgetRed.Focus();
+
+    private void WidgetColorPickerKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Escape)
+            return;
+        WidgetBackgroundPicker.IsChecked = false;
+        WidgetBackgroundPicker.Focus();
+        e.Handled = true;
+    }
+
+    private void WidgetRgbChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (updatingWidgets || updatingBackgroundPicker)
+            return;
+        WidgetBackground.Text = $"#{(int)WidgetRed.Value:X2}{(int)WidgetGreen.Value:X2}{(int)WidgetBlue.Value:X2}";
     }
 
     private void UpdatePositionHint()
@@ -187,8 +223,8 @@ public partial class MainWindow
             style = style with { FontSize = size };
         else if (sender == WidgetScale && TryNumber(WidgetScale.Text, 75, 175, out var scale))
             frame = frame with { Scale = scale };
-        else if (sender == WidgetOpacity && TryNumber(WidgetOpacity.Text, 0, 100, out var opacity))
-            frame = frame with { BackgroundOpacity = opacity };
+        else if (sender == WidgetOpacity)
+            frame = frame with { BackgroundOpacity = (int)WidgetOpacity.Value };
         else if (sender == WidgetForeground && WidgetStyle.TryColor(WidgetForeground.Text, out _))
             style = style with { Foreground = WidgetForeground.Text.ToUpperInvariant() };
         else if (sender == WidgetBackground && WidgetStyle.TryColor(WidgetBackground.Text, out _))
@@ -200,6 +236,10 @@ public partial class MainWindow
         }
 
         SaveWidgets(settings.Widgets.WithStyle(WidgetTargetKind, style).WithFrame(WidgetTargetPanel, frame));
+        if (sender == WidgetOpacity)
+            UpdateOpacityLabel(settings.Widgets.Frame(WidgetTargetPanel).BackgroundOpacity);
+        else if (sender == WidgetBackground)
+            UpdateBackgroundPicker(settings.Widgets.Frame(WidgetTargetPanel).Background);
         UpdatePositionHint();
     }
 
