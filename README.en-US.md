@@ -38,7 +38,7 @@ Closing Settings leaves the app running in the tray. Use the tray menu to reopen
 
 ## Check for updates, upgrade, or uninstall
 
-Open **About → User manuals** to view or save the PDFs in all four languages.
+Open **About → User manuals** to view or save the PDFs in all four languages. [English PDF user guide](https://github.com/dk64839701/WallpaperDesk/blob/main/docs/manuals/WallpaperDesk_Manual_EN_Illustrated.pdf)
 
 - In **General**, choose **Check now**, or turn on **Check for updates automatically**. Automatic checks are off by default. When enabled, the app checks about 30 seconds after starting and then once a day while it runs. If an update is found, the tray notification and Settings button open the GitHub download page. Download and run the file yourself.
 - To upgrade the installed edition from v1.1.0, exit the app from the tray and run the v1.1.1 installer using the same installation scope and folder. If you want to change the scope or folder, uninstall the existing copy first. To upgrade the portable edition, exit the app and replace the old EXE.

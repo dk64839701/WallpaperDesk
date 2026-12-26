@@ -38,7 +38,7 @@ Ayarlar penceresini kapattığınızda uygulama bildirim alanında çalışmaya 
 
 ## Güncelleme denetimi, yükseltme ve kaldırma
 
-Dört dildeki PDF’leri görüntülemek veya kaydetmek için **Hakkında → Kullanım kılavuzları** bölümünü açın.
+Dört dildeki PDF’leri görüntülemek veya kaydetmek için **Hakkında → Kullanım kılavuzları** bölümünü açın. [Türkçe PDF kullanım kılavuzu](https://github.com/dk64839701/WallpaperDesk/blob/main/docs/manuals/WallpaperDesk_Manual_TR_Illustrated.pdf)
 
 - **Genel ayarlar** bölümünde **Şimdi denetle** düğmesine basın veya **Güncellemeleri otomatik denetle** seçeneğini açın. Otomatik denetim varsayılan olarak kapalıdır. Açıldığında uygulama başlatıldıktan yaklaşık 30 saniye sonra ve çalışırken günde bir kez denetim yapılır. Yeni sürüm bulunursa bildirim veya ayarlardaki düğme GitHub indirme sayfasını açar. Dosyayı kendiniz indirip çalıştırın.
 - Kurulumlu v1.1.0 sürümünü yükseltmek için uygulamayı bildirim alanından kapatın. v1.1.1 kurulum dosyasını çalıştırarak aynı kurulum kapsamını ve klasörünü seçin. Kapsamı veya klasörü değiştirmek için önce mevcut kurulumu kaldırın. Taşınabilir sürümü yükseltmek için uygulamayı kapatıp eski EXE dosyasını yenisiyle değiştirin.

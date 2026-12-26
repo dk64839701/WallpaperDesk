@@ -38,7 +38,7 @@ Ayarlar pəncərəsini bağladıqda proqram bildiriş sahəsində işləməyə d
 
 ## Yeniləməni yoxlama, quraşdırma və silmə
 
-Dörd dildə PDF sənədlərini açmaq və ya saxlamaq üçün **Proqram haqqında → İstifadəçi təlimatları** bölməsinə keçin.
+Dörd dildə PDF sənədlərini açmaq və ya saxlamaq üçün **Proqram haqqında → İstifadəçi təlimatları** bölməsinə keçin. [Azərbaycanca PDF təlimatı](https://github.com/dk64839701/WallpaperDesk/blob/main/docs/manuals/WallpaperDesk_Manual_AZ_Illustrated.pdf)
 
 - **Ümumi ayarlar** bölməsində **İndi yoxla** düyməsinə basın və ya **Yeniləmələri avtomatik yoxla** seçimini aktivləşdirin. Avtomatik yoxlama standart olaraq söndürülüb. Aktiv olduqda proqram açıldıqdan təxminən 30 saniyə sonra və işlədiyi müddətdə gündə bir dəfə yoxlama aparılır. Yeni versiya varsa, bildiriş və ayarlar düyməsi GitHub endirmə səhifəsini açır. Faylı özünüz endirib işə salın.
 - Quraşdırılmış v1.1.0-ı yeniləmək üçün bildiriş sahəsindən proqramı bağlayın və əvvəlki quraşdırma rejimi ilə eyni qovluğu seçərək v1.1.1 quraşdırıcısını işə salın. Rejimi və ya qovluğu dəyişmək istəyirsinizsə, əvvəlcə mövcud versiyanı silin. Quraşdırılmadan işləyən versiyanı yeniləmək üçün proqramı bağlayıb köhnə EXE faylını yenisi ilə əvəz edin.

@@ -20,7 +20,7 @@ internal sealed record UserManual(AppLanguage Language, string DisplayName, stri
         new(AppLanguage.Turkish, "Türkçe", "TR")
     ];
 
-    internal string FileName => $"WallpaperDesk_v1.1.0_Manual_{Code}_Illustrated.pdf";
+    internal string FileName => $"WallpaperDesk_Manual_{Code}_Illustrated.pdf";
     internal string ViewUrl => $"https://github.com/{Repository}/blob/main/{Directory}/{FileName}";
     internal string DownloadUrl => $"https://raw.githubusercontent.com/{Repository}/main/{Directory}/{FileName}";
 

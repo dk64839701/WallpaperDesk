@@ -69,8 +69,15 @@ internal static partial class Program
         Directory.CreateDirectory(directory);
         var manual = UserManual.ForLanguage(AppLanguage.Turkish).First();
         var destination = Path.Combine(directory, manual.FileName);
-        Require(manual.ViewUrl.StartsWith("https://github.com/dk64839701/WallpaperDesk/blob/main/docs/manuals/")
-            && manual.ViewUrl.EndsWith("_TR_Illustrated.pdf"), "the browser opens the selected GitHub PDF view");
+        string[] manualCodes = ["KO", "EN", "AZ", "TR"];
+        foreach (var (item, code) in UserManual.ForLanguage(AppLanguage.Korean).Zip(manualCodes))
+        {
+            var file = $"WallpaperDesk_Manual_{code}_Illustrated.pdf";
+            Require(item.FileName == file
+                && item.ViewUrl == $"https://github.com/dk64839701/WallpaperDesk/blob/main/docs/manuals/{file}"
+                && item.DownloadUrl == $"https://raw.githubusercontent.com/dk64839701/WallpaperDesk/main/docs/manuals/{file}",
+                $"the {code} PDF paths are independent of the application version");
+        }
         using (var client = new HttpClient(new ManualResponse("%PDF-1.7")))
             manual.SaveAsync(client, destination, CancellationToken.None).GetAwaiter().GetResult();
         Require(File.ReadAllText(destination) == "%PDF-1.7", "the selected PDF is saved to the requested location");
@@ -95,7 +102,7 @@ internal static partial class Program
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             Require(request.Method == HttpMethod.Get
-                && request.RequestUri?.AbsoluteUri == "https://raw.githubusercontent.com/dk64839701/WallpaperDesk/main/docs/manuals/WallpaperDesk_v1.1.0_Manual_TR_Illustrated.pdf",
+                && request.RequestUri?.AbsoluteUri == "https://raw.githubusercontent.com/dk64839701/WallpaperDesk/main/docs/manuals/WallpaperDesk_Manual_TR_Illustrated.pdf",
                 "download the selected manual from the repository");
             return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(contents) });
         }
