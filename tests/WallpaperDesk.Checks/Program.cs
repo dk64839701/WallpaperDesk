@@ -44,6 +44,11 @@ internal static partial class Program
             VerifyRestoredWidgets(widgetDirectory);
             return 0;
         }
+        if (args is ["--alarms-restored", var alarmDirectory])
+        {
+            VerifyAlarmsRestored(alarmDirectory);
+            return 0;
+        }
         if (args is ["--restored", var directory])
         {
             var (settings, recovered) = new SettingsStore(directory).Load();
@@ -62,6 +67,7 @@ internal static partial class Program
             CheckImages(Path.Combine(root, "images"));
             CheckWindow(Path.Combine(root, "window"), Path.Combine(root, "images"));
             CheckWidgetCalendar();
+            CheckAlarmSchedules(Path.Combine(root, "alarms"));
             CheckMonitorGeometry();
             CheckWidgetSettings(Path.Combine(root, "widgets"));
             CheckSystemSettings(Path.Combine(root, "system"));

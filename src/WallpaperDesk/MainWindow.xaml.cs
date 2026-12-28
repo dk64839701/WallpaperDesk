@@ -35,7 +35,7 @@ public partial class MainWindow : Window
         desktop = new DesktopWallpaper(Path.Combine(dataDirectory, "image-cache"));
         this.applyWallpaper = applyWallpaper ?? desktop.Apply;
         this.loginStartup = loginStartup ?? new LoginStartup();
-        widgets = new DesktopWidgets(WidgetPositionCommitted);
+        widgets = new DesktopWidgets(WidgetPositionCommitted, owner => ChooseCalendarMonth(owner));
         InitializeComponent();
         var loaded = store.Load();
         settings = loaded.Settings with { Widgets = loaded.Settings.Widgets.EnsureFrame() };
@@ -50,6 +50,7 @@ public partial class MainWindow : Window
         if (loginStartup is not null)
             SyncLoginRegistration();
         ResetTimer();
+        RefreshAlarmTimer();
     }
 
     protected override void OnClosed(EventArgs e)
@@ -60,6 +61,7 @@ public partial class MainWindow : Window
         windowLifetime.Cancel();
         windowLifetime.Dispose();
         widgets.Dispose();
+        DisposeAlarms();
         base.OnClosed(e);
     }
 

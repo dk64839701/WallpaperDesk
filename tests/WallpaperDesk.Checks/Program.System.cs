@@ -218,10 +218,13 @@ internal static partial class Program
         var photos = Directory.CreateDirectory(Path.Combine(directory, "photos")).FullName;
         CheckImages(photos);
         var store = new SettingsStore(directory);
+        var alarmTime = DateTime.Now.AddSeconds(2);
         store.Save(new AppSettings
         {
             PhotoFolders = [photos], IntervalValue = 1, IntervalUnit = IntervalUnit.Seconds, StartInTray = true,
-            Order = PhotoOrder.Sequential
+            Order = PhotoOrder.Sequential,
+            Alarms = [new ClockAlarm { Name = "Tray check", Date = DateOnly.FromDateTime(alarmTime),
+                Time = TimeOnly.FromDateTime(alarmTime), Volume = 0 }]
         });
         var registration = new LoginStartup(registryPath);
         var applied = new List<string>();
@@ -264,6 +267,7 @@ internal static partial class Program
     {
         Require(window.StartsInTray && !window.IsVisible && new WindowInteropHelper(window).Handle != 0,
             "the tray starts with a hidden settings window");
+        CheckTrayAlarm(window, store);
         WaitFor(() => applied.Count > 0, TimeSpan.FromSeconds(5));
         Require(applied.Count > 0 && store.Load().Settings.LastPhoto is not null, "wallpaper timer runs when launched hidden");
         Require(RunChild("--instance-activate", instanceScope) == 0, "duplicate launch is rejected");
@@ -271,9 +275,11 @@ internal static partial class Program
         Require(window.IsVisible, "duplicate launch reopens the existing settings window");
         CheckAboutWindow(window);
         CheckLocalizedLayout(window);
+        CheckAlarmManager(window, store);
         Control<CheckBox>(window, "DateVisible").IsChecked = true;
         Require(Application.Current.Windows.OfType<WidgetWindow>().Any(), "setting shows desktop widgets");
         CheckLiveWidgetBackground(window);
+        CheckWidgetMonthPicker(window);
         window.ToggleWidgets();
         Require(!Application.Current.Windows.OfType<WidgetWindow>().Any() && store.Load().Settings.Widgets.ShowDate,
             "global hide preserves individual widget preferences");
@@ -297,6 +303,94 @@ internal static partial class Program
         Require(applied.Count > count, "background rotation continues after Settings closes");
         window.OpenSettings();
         Require(window.IsVisible, "can reopen the same settings window");
+    }
+
+    private static void CheckTrayAlarm(MainWindow window, SettingsStore store)
+    {
+        var alertTitle = window.Ui["AlarmAlert"];
+        Window? Alert() => Application.Current.Windows.OfType<Window>().FirstOrDefault(candidate => candidate.Title == alertTitle);
+        WaitFor(() => Alert() is not null, TimeSpan.FromSeconds(6));
+        Require(Alert() is not null && !window.IsVisible, "a real timer shows an alarm with settings hidden in the tray");
+        Descendants<Button>(Alert()!).Single(button => Equals(button.Content, window.Ui["AlarmSnooze"]))
+            .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        var alarm = store.Load().Settings.Alarms.Single();
+        Require(Alert() is null && !alarm.Enabled && alarm.SnoozeUntil is not null,
+            "snooze closes the alert and persists a pending one-time reminder");
+        window.CheckAlarms(alarm.SnoozeUntil!.Value.ToLocalTime());
+        Require(Alert() is not null, "the pending snooze opens another alert");
+        Descendants<Button>(Alert()!).Single(button => Equals(button.Content, window.Ui["AlarmStop"]))
+            .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Require(Alert() is null && store.Load().Settings.Alarms.Single().SnoozeUntil is null,
+            "stop closes the alert and consumes the snooze");
+        Console.WriteLine("PASS: real tray alarm timer, alert, snooze and stop.");
+    }
+
+    private static void CheckWidgetMonthPicker(MainWindow window)
+    {
+        Control<ComboBox>(window, "WidgetTarget").SelectedIndex = (int)WidgetKind.Calendar;
+        Control<CheckBox>(window, "WidgetLocked").IsChecked = false;
+        var widget = Application.Current.Windows.OfType<WidgetWindow>().First(item => item.Panel == WidgetPanel.Calendar);
+        var choose = Descendants<Button>(widget).Single(button => Equals(button.ToolTip, window.Ui["ChooseMonth"]));
+        Require(choose.IsVisible, "the unlocked calendar exposes a month picker button");
+        window.Dispatcher.BeginInvoke(DispatcherPriority.Background, () =>
+        {
+            var picker = Application.Current.Windows.OfType<MonthPickerWindow>().Single();
+            Descendants<TextBox>(picker).Single().Text = "2046";
+            Descendants<ComboBox>(picker).Single().SelectedIndex = 5;
+            Descendants<Button>(picker).Single(button => button.IsDefault).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        });
+        choose.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        var label = Control<TextBlock>(window, "CalendarMonthLabel");
+        Require(label.Text == WidgetCalendar.FormatMonth(new DateOnly(2046, 6, 1), window.Ui),
+            "picking a month from the desktop updates the settings calendar as well");
+        Console.WriteLine("PASS: direct calendar month navigation from a real desktop widget.");
+    }
+
+    private static void CheckAlarmManager(MainWindow window, SettingsStore store)
+    {
+        window.Dispatcher.BeginInvoke(DispatcherPriority.Background, () =>
+        {
+            var manager = Application.Current.Windows.OfType<Window>().Single(dialog => dialog.Owner == window);
+            try
+            {
+                Edit("AddAlarm", "Morning");
+                var list = Descendants<ListBox>(manager).Single();
+                Require(list.Items.Count == 2 && store.Load().Settings.Alarms.Any(alarm => alarm.Name == "Morning"),
+                    "add a second alarm to the existing list");
+                list.SelectedIndex = 1;
+                Edit("EditAlarm", "Weekday reminder");
+                Require(store.Load().Settings.Alarms[1] is { Name: "Weekday reminder", Repeat: AlarmRepeat.Weekdays, Volume: 35 },
+                    "edit an alarm name, repeat and volume");
+                manager.Dispatcher.BeginInvoke(DispatcherPriority.Background, () =>
+                {
+                    var dialog = Application.Current.Windows.OfType<Window>().Single(item => item.Owner == manager);
+                    Click(dialog, "DeleteAlarm");
+                });
+                Click(manager, "DeleteAlarm");
+                Require(store.Load().Settings.Alarms.Length == 1, "remove only the selected alarm");
+            }
+            finally
+            {
+                manager.Close();
+            }
+
+            void Edit(string action, string name)
+            {
+                manager.Dispatcher.BeginInvoke(DispatcherPriority.Background, () =>
+                {
+                    var editor = Application.Current.Windows.OfType<AlarmEditorWindow>().Single();
+                    Descendants<TextBox>(editor).Single(box => box.Name == "AlarmNameBox").Text = name;
+                    Descendants<ComboBox>(editor).Single(box => box.Name == "AlarmRepeatBox").SelectedIndex = (int)AlarmRepeat.Weekdays;
+                    Descendants<Slider>(editor).Single().Value = 35;
+                    Click(editor, "AlarmSave");
+                });
+                Click(manager, action);
+            }
+            void Click(Window dialog, string key) => Descendants<Button>(dialog)
+                .Single(button => Equals(button.Content, window.Ui[key])).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        });
+        Control<Button>(window, "ManageAlarmsButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Console.WriteLine("PASS: alarm manager adds, edits, and deletes alarms through the Windows dialog.");
     }
 
     private static void CheckLiveWidgetBackground(MainWindow window)

@@ -12,6 +12,8 @@ internal sealed class WidgetCalendar
 
     public DateOnly DisplayedMonth(DateOnly today) => SelectedMonth ?? FirstOfMonth(today);
 
+    public void SelectMonth(DateOnly month) => SelectedMonth = FirstOfMonth(month);
+
     public void Navigate(int delta, DateOnly today)
     {
         var month = DisplayedMonth(today);

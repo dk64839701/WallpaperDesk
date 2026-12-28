@@ -21,6 +21,7 @@ internal sealed record AppSettings
     public bool Paused { get; init; }
     public string? LastPhoto { get; init; }
     public WidgetSettings Widgets { get; init; } = new();
+    public ClockAlarm[] Alarms { get; init; } = [];
     public bool RunAtLogin { get; init; }
     public bool StartInTray { get; init; }
     public bool CheckForUpdates { get; init; }
@@ -84,7 +85,9 @@ internal sealed class SettingsStore(string directory)
         {
             throw new JsonException("Invalid WallpaperDesk settings.");
         }
-        return settings;
+        var alarms = settings.Alarms?.Where(alarm => alarm is { IsValid: true })
+            .DistinctBy(alarm => alarm.Id).ToArray() ?? [];
+        return settings with { Alarms = alarms };
     }
 
     public void Save(AppSettings settings)

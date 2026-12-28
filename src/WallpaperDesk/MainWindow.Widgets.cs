@@ -281,6 +281,15 @@ public partial class MainWindow
     private void CurrentMonthClick(object sender, RoutedEventArgs e) => widgets.Navigate(0);
     private void NextMonthClick(object sender, RoutedEventArgs e) => widgets.Navigate(1);
 
+    private void ChooseMonthClick(object sender, RoutedEventArgs e) => ChooseCalendarMonth(this);
+
+    private void ChooseCalendarMonth(Window owner)
+    {
+        var picker = new MonthPickerWindow(owner, widgets.DisplayedMonth, Ui);
+        if (picker.ShowDialog() == true)
+            widgets.SelectMonth(picker.Month);
+    }
+
     private void CalendarAppearanceClick(object sender, RoutedEventArgs e)
     {
         DateClockTab.IsSelected = true;

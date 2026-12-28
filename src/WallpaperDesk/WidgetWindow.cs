@@ -35,7 +35,7 @@ internal sealed class WidgetWindow : Window
     internal event Action<WidgetPanel, string, WidgetLocation>? PositionCommitted;
     internal event Action? DisplayDpiChanged;
 
-    internal WidgetWindow(WidgetPanel panel, WidgetDisplay display, Action<int> navigate)
+    internal WidgetWindow(WidgetPanel panel, WidgetDisplay display, Action<int> navigate, Action<WidgetWindow>? chooseMonth = null)
     {
         Panel = panel;
         Display = display;
@@ -52,7 +52,7 @@ internal sealed class WidgetWindow : Window
         var body = new DockPanel();
         DockPanel.SetDock(grip, Dock.Top);
         body.Children.Add(grip);
-        body.Children.Add(panel == WidgetPanel.Calendar ? BuildCalendar(navigate)
+        body.Children.Add(panel == WidgetPanel.Calendar ? BuildCalendar(navigate, chooseMonth)
             : new StackPanel { Children = { clockReadout, dateReadout } });
         frame.Child = body;
         viewport.Child = frame;
@@ -65,7 +65,7 @@ internal sealed class WidgetWindow : Window
         frame.LostMouseCapture += EndDrag;
     }
 
-    private StackPanel BuildCalendar(Action<int> navigate)
+    private StackPanel BuildCalendar(Action<int> navigate, Action<WidgetWindow>? chooseMonth)
     {
         var panel = new StackPanel();
         panel.Children.Add(monthTitle);
@@ -76,6 +76,13 @@ internal sealed class WidgetWindow : Window
                 FontSize = 13, Padding = new Thickness(6, 1, 6, 1), Margin = new Thickness(2, 3, 2, 5) };
             button.Click += (_, _) => navigate(delta);
             calendarActions.Children.Add(button);
+        }
+        if (chooseMonth is not null)
+        {
+            var picker = new Button { Content = "…", Focusable = false, FontSize = 13,
+                Padding = new Thickness(6, 1, 6, 1), Margin = new Thickness(2, 3, 2, 5) };
+            picker.Click += (_, _) => chooseMonth(this);
+            calendarActions.Children.Add(picker);
         }
 
         for (int column = 0; column < 7; column++)
@@ -110,7 +117,12 @@ internal sealed class WidgetWindow : Window
         grip.ToolTip = ui["DragWidget"];
         foreach (var button in calendarActions.Children.OfType<Button>())
         {
-            int delta = (int)button.Tag;
+            if (button.Tag is not int delta)
+            {
+                button.ToolTip = ui["ChooseMonth"];
+                AutomationProperties.SetName(button, ui["ChooseMonth"]);
+                continue;
+            }
             var name = ui[delta < 0 ? "PreviousMonth" : delta > 0 ? "NextMonth" : "ThisMonth"];
             button.Content = delta < 0 ? "‹" : delta > 0 ? "›" : name;
             button.ToolTip = name;

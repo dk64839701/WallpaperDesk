@@ -36,6 +36,12 @@ internal static partial class Program
         calendar.Navigate(0, today);
         Require(calendar.DisplayedMonth(today) == new DateOnly(2024, 1, 1)
             && calendar.DisplayedMonth(new DateOnly(2024, 2, 1)) == leapMonth, "today follows future month rollover");
+        calendar.SelectMonth(new DateOnly(2040, 10, 25));
+        Require(calendar.DisplayedMonth(today) == new DateOnly(2040, 10, 1), "direct year and month navigation");
+        calendar.Navigate(1, today);
+        Require(calendar.DisplayedMonth(today) == new DateOnly(2040, 11, 1), "next month follows the selected month");
+        calendar.Navigate(0, today);
+        Require(calendar.DisplayedMonth(today) == new DateOnly(2024, 1, 1), "return to the current month after a jump");
 
         var now = new DateTime(2024, 2, 29, 23, 7, 9);
         Require(WidgetCalendar.FormatDate(now, WidgetDateFormat.Iso) == "2024-02-29 목요일",

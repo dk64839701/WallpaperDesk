@@ -135,6 +135,8 @@
                         </WrapPanel>
                         <Label Content="{DynamicResource Ui.DateFormat}" Target="{Binding ElementName=DateFormatBox}" />
                         <ComboBox x:Name="DateFormatBox" MinWidth="250" HorizontalAlignment="Left" SelectionChanged="WidgetOptionsChanged" />
+                        <Button x:Name="ManageAlarmsButton" Content="{DynamicResource Ui.ManageAlarms}" Click="ManageAlarmsClick"
+                                HorizontalAlignment="Left" Margin="0,12,0,0" />
                         <Separator Margin="0,18,0,12" />
                         <TextBlock Text="{DynamicResource Ui.WidgetAppearance}" FontSize="19" FontWeight="SemiBold" />
                         <Label Content="{DynamicResource Ui.WidgetTarget}" Target="{Binding ElementName=WidgetTarget}" />
@@ -237,6 +239,7 @@
                         <Button Content="{DynamicResource Ui.PreviousMonth}" Click="PreviousMonthClick" />
                         <Button Content="{DynamicResource Ui.ThisMonth}" Click="CurrentMonthClick" />
                         <Button Content="{DynamicResource Ui.NextMonth}" Click="NextMonthClick" />
+                        <Button Content="{DynamicResource Ui.ChooseMonth}" Click="ChooseMonthClick" />
                     </WrapPanel>
                     <Button Content="{DynamicResource Ui.CalendarAppearance}" HorizontalAlignment="Left" Click="CalendarAppearanceClick" />
                 </StackPanel>

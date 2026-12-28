@@ -12,6 +12,7 @@ internal sealed class DesktopWidgets : IDisposable
     private readonly DispatcherTimer displaySettle = new(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(180) };
     private readonly Dispatcher dispatcher = Dispatcher.CurrentDispatcher;
     private readonly Action<WidgetPanel, string, WidgetLocation> savePosition;
+    private readonly Action<WidgetWindow>? chooseMonth;
     private readonly WinEvent foregroundChanged;
     private WidgetSettings settings = new();
     private UiText ui = new(AppLanguage.Korean);
@@ -23,9 +24,10 @@ internal sealed class DesktopWidgets : IDisposable
     internal IReadOnlyList<WidgetDisplay> Displays { get; private set; } = [];
     internal event Action? DisplaysChanged;
 
-    internal DesktopWidgets(Action<WidgetPanel, string, WidgetLocation> savePosition)
+    internal DesktopWidgets(Action<WidgetPanel, string, WidgetLocation> savePosition, Action<WidgetWindow>? chooseMonth = null)
     {
         this.savePosition = savePosition;
+        this.chooseMonth = chooseMonth;
         foregroundChanged = ForegroundChanged;
         clock.Tick += (_, _) => RefreshClock();
         shellSettle.Tick += (_, _) =>
@@ -82,7 +84,7 @@ internal sealed class DesktopWidgets : IDisposable
                         window.ApplyAppearance(updated);
                     continue;
                 }
-                window = new WidgetWindow(panel, display, Navigate);
+                window = new WidgetWindow(panel, display, Navigate, chooseMonth);
                 window.SetLanguage(ui);
                 window.ApplyAppearance(updated);
                 window.PositionCommitted += savePosition;
@@ -114,7 +116,9 @@ internal sealed class DesktopWidgets : IDisposable
             : previous.Date != updated.Date || previous.Clock != updated.Clock || previous.ShowClock != updated.ShowClock
                 || previous.ShowDate != updated.ShowDate || previous.Frame(panel) != updated.Frame(panel);
 
-    internal string MonthLabel => WidgetCalendar.FormatMonth(calendar.DisplayedMonth(DateOnly.FromDateTime(DateTime.Now)), ui);
+    internal DateOnly DisplayedMonth => calendar.DisplayedMonth(DateOnly.FromDateTime(DateTime.Now));
+
+    internal string MonthLabel => WidgetCalendar.FormatMonth(DisplayedMonth, ui);
 
     internal event Action? MonthChanged;
 
@@ -130,6 +134,12 @@ internal sealed class DesktopWidgets : IDisposable
     internal void Navigate(int delta)
     {
         calendar.Navigate(delta, DateOnly.FromDateTime(DateTime.Now));
+        Render(DateTime.Now);
+    }
+
+    internal void SelectMonth(DateOnly month)
+    {
+        calendar.SelectMonth(month);
         Render(DateTime.Now);
     }
 
