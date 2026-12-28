@@ -16,18 +16,15 @@ internal sealed class WidgetWindow : Window
     private readonly Viewbox viewport = new() { Stretch = Stretch.Uniform, StretchDirection = StretchDirection.DownOnly };
     private readonly TextBlock clockReadout = new() { Name = "ClockReadout", TextAlignment = TextAlignment.Center };
     private readonly TextBlock dateReadout = new() { Name = "DateReadout", TextAlignment = TextAlignment.Center };
-    private readonly TextBlock monthTitle = new() { HorizontalAlignment = HorizontalAlignment.Center, FontWeight = FontWeights.SemiBold };
     private readonly TextBlock[] weekdays = new TextBlock[7];
     private readonly (Border Border, TextBlock Text)[] days = new (Border, TextBlock)[42];
     private readonly Grid calendarGrid = new();
-    private readonly StackPanel calendarActions = new() { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center };
     private readonly Grid calendarHeader = new();
     private readonly StackPanel monthAndYear = new() { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center };
-    private readonly Button previousMonth = HeaderButton("‹");
-    private readonly Button nextMonth = HeaderButton("›");
+    private readonly Button previousMonth = MonthArrow("❮");
+    private readonly Button nextMonth = MonthArrow("❯");
     private readonly Button selectYear = HeaderButton("");
     private readonly Button selectMonth = HeaderButton("");
-    private readonly Button currentMonth = HeaderButton("");
     private readonly Button alarmButton = HeaderButton("");
     private readonly ShapePath bell = new()
     {
@@ -88,11 +85,7 @@ internal sealed class WidgetWindow : Window
             return new StackPanel { Children = { clockReadout, dateReadout } };
         alarmButton.Content = bell;
         alarmButton.VerticalAlignment = VerticalAlignment.Center;
-        alarmButton.Click += (_, _) =>
-        {
-            if (!locked)
-                manageAlarms(this);
-        };
+        alarmButton.Click += (_, _) => manageAlarms(this);
         DockPanel.SetDock(alarmButton, Dock.Right);
         var clock = new DockPanel { Children = { alarmButton, clockReadout } };
         return new StackPanel { Children = { clock, dateReadout } };
@@ -101,9 +94,7 @@ internal sealed class WidgetWindow : Window
     private StackPanel BuildCalendar(Action<int> navigate, Action<WidgetWindow, MonthPickerPart>? chooseMonth)
     {
         var panel = new StackPanel();
-        panel.Children.Add(monthTitle);
         panel.Children.Add(calendarHeader);
-        panel.Children.Add(calendarActions);
         calendarHeader.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         calendarHeader.ColumnDefinitions.Add(new ColumnDefinition());
         calendarHeader.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -112,10 +103,8 @@ internal sealed class WidgetWindow : Window
         calendarHeader.Children.Add(previousMonth);
         calendarHeader.Children.Add(monthAndYear);
         calendarHeader.Children.Add(nextMonth);
-        calendarActions.Children.Add(currentMonth);
         previousMonth.Click += (_, _) => navigate(-1);
         nextMonth.Click += (_, _) => navigate(1);
-        currentMonth.Click += (_, _) => navigate(0);
         selectYear.IsEnabled = selectMonth.IsEnabled = chooseMonth is not null;
         selectYear.Click += (_, _) => chooseMonth?.Invoke(this, MonthPickerPart.Year);
         selectMonth.Click += (_, _) => chooseMonth?.Invoke(this, MonthPickerPart.Month);
@@ -150,6 +139,17 @@ internal sealed class WidgetWindow : Window
         Margin = new Thickness(2, 3, 2, 5)
     };
 
+    private static Button MonthArrow(string content)
+    {
+        var button = HeaderButton(content);
+        button.FontSize = 20;
+        button.FontWeight = FontWeights.Bold;
+        button.MinWidth = 38;
+        button.MinHeight = 34;
+        button.Padding = new Thickness(7, 2, 7, 2);
+        return button;
+    }
+
     private void LabelButton(Button button, string label)
     {
         button.ToolTip = ui[label];
@@ -168,8 +168,6 @@ internal sealed class WidgetWindow : Window
             LabelButton(nextMonth, "NextMonth");
             LabelButton(selectYear, "ChooseYear");
             LabelButton(selectMonth, "SelectCalendarMonth");
-            LabelButton(currentMonth, "ThisMonth");
-            currentMonth.Content = ui["ThisMonth"];
             monthAndYear.Children.Clear();
             bool yearFirst = ui.Language == AppLanguage.Korean;
             monthAndYear.Children.Add(yearFirst ? selectYear : selectMonth);
@@ -217,16 +215,13 @@ internal sealed class WidgetWindow : Window
             ApplyTextStyle(dateReadout, options.Date);
             clockReadout.Visibility = options.ShowClock ? Visibility.Visible : Visibility.Collapsed;
             alarmButton.Visibility = clockReadout.Visibility;
-            alarmButton.IsHitTestVisible = !locked;
             dateReadout.Visibility = options.ShowDate ? Visibility.Visible : Visibility.Collapsed;
             dateReadout.Margin = options.ShowClock ? new Thickness(0, 2, 0, 0) : new Thickness(0);
             grip.Foreground = options.ShowClock ? clockReadout.Foreground : dateReadout.Foreground;
             UpdateAlarmIcon();
         }
-        grip.Visibility = calendarHeader.Visibility = calendarActions.Visibility = locked ? Visibility.Collapsed : Visibility.Visible;
-        monthTitle.Visibility = locked ? Visibility.Visible : Visibility.Collapsed;
+        grip.Visibility = locked ? Visibility.Collapsed : Visibility.Visible;
         renderedCalendar = null;
-        SetInteractionStyle();
     }
 
     private static void ApplyTextStyle(TextBlock text, WidgetStyle style)
@@ -260,7 +255,6 @@ internal sealed class WidgetWindow : Window
         if (renderedCalendar == state)
             return;
         renderedCalendar = state;
-        monthTitle.Text = WidgetCalendar.FormatMonth(month, ui);
         selectYear.Content = month.ToString(ui.Language == AppLanguage.Korean ? "yyyy년" : "yyyy", ui.Culture);
         selectMonth.Content = month.ToString("MMMM", ui.Culture);
         var names = ui.Culture.DateTimeFormat.AbbreviatedDayNames;
@@ -292,15 +286,8 @@ internal sealed class WidgetWindow : Window
         base.OnSourceInitialized(e);
         Handle = new WindowInteropHelper(this).Handle;
         HwndSource.FromHwnd(Handle)?.AddHook(HandleMessage);
-        SetInteractionStyle();
-    }
-
-    private void SetInteractionStyle()
-    {
-        if (Handle == 0)
-            return;
         var flags = (GetWindowLong(Handle, ExtendedStyle) & ~AppWindow) | NoActivate | ToolWindow;
-        SetWindowLong(Handle, ExtendedStyle, locked ? flags | Transparent : flags & ~Transparent);
+        SetWindowLong(Handle, ExtendedStyle, flags);
     }
 
     private nint HandleMessage(nint hwnd, int message, nint wParam, nint lParam, ref bool handled)
@@ -346,7 +333,7 @@ internal sealed class WidgetWindow : Window
 
     private void BeginDrag(object sender, MouseButtonEventArgs e)
     {
-        if (locked || calendarHeader.IsMouseOver || calendarActions.IsMouseOver || alarmButton.IsMouseOver
+        if (locked || calendarHeader.IsMouseOver || alarmButton.IsMouseOver
             || !GetCursorPos(out var cursor) || !frame.CaptureMouse())
             return;
         var bounds = Bounds;

@@ -23,14 +23,14 @@ JPG, JPEG, PNG, BMP və WebP formatları dəstəklənir. WebP fotoları açılm�
 
 ## İş masası vidcetləri
 
-v1.2.0-da **Təqvim → İli və ayı seç** bölməsinə keçin və ya kilidi açılmış təqvim vidcetində ili və ya ayı seçin. Oxlar əvvəlki və növbəti aya keçir. **Tarix və saat → Zəngli saat ayarları** bölməsini saat vidcetinin kilidi açıq olduqda zəng nişanına klikləməklə də aça bilərsiniz. Aktiv və ya təxirə salınmış zəng olduqda nişan narıncı rəngdə görünür. Proqram bildiriş sahəsində işləyərkən də zəng çalır. Bildiriş pəncərəsində **Dayandır** və ya **5 dəqiqə sonra yenidən çal** seçin.
+v1.2.0-da **Təqvim → İli və ayı seç** bölməsinə keçin və ya təqvim vidcetində ili və ya ayı seçin. Oxlar əvvəlki və növbəti aya keçir. **Tarix və saat → Zəngli saat ayarları** bölməsini saat vidcetindəki zəng nişanına klikləməklə də aça bilərsiniz. Aktiv və ya təxirə salınmış zəng olduqda nişan narıncı rəngdə görünür. Proqram bildiriş sahəsində işləyərkən də zəng çalır. Bildiriş pəncərəsində **Dayandır** və ya **5 dəqiqə sonra yenidən çal** seçin.
 
 İlk işə salmada tarix, saat və təqvim söndürülmüş olur. Proqramı yenidən açdıqda görünüş, göstərilmə və kilid ayarları, eləcə də hər monitor üzrə mövqelər bərpa edilir.
 
 - **Tarix və saat** bölməsində tarixi və saatı ayrı-ayrılıqda aktivləşdirin. Hər ikisi aktivdirsə, saat yuxarıda, tarix və həftənin günü aşağıda göstərilir. Tarix formatını, 12 və ya 24 saatlıq formatı və saniyələrin göstərilməsini seçin.
 - **Təqvim** bölməsində aylıq təqvimi aktivləşdirin və həftənin ilk gününü seçin. Cari gün vurğulanır. Aylar arasında keçid edin və ya **Bu ay** düyməsi ilə cari aya qayıdın.
 - Şrifti, mətnin ölçüsünü və rəngini, vidcetin miqyasını, fonu və onun qeyri-şəffaflığını tənzimləyin. Rəngləri `#RRGGBB` formatında daxil edin. Tarix və saat eyni fonu, mövqeyi, miqyası və kilidi paylaşır. Təqvimin mövqeyi ayrıdır.
-- **Mövqeyi kilidlə** seçimini ləğv edin və vidceti istədiyiniz monitorda sürükləyin. Mövqelər hər monitor üçün ayrıca saxlanılır. Standart mövqeyə qayıtmaq üçün monitoru seçin və **Seçilmiş monitorda standart mövqeyə qaytar** düyməsinə basın. Kilidli vidcet iş masasındakı kliklərə mane olmur.
+- **Mövqeyi kilidlə** seçimini ləğv edin və vidceti istədiyiniz monitorda sürükləyin. Mövqelər hər monitor üçün ayrıca saxlanılır. Standart mövqeyə qayıtmaq üçün monitoru seçin və **Seçilmiş monitorda standart mövqeyə qaytar** düyməsinə basın. Vidcetin mövqeyi kilidli olduqda da düymələr işləyir.
 
 ## Dil, mövzu və bildiriş sahəsi
 

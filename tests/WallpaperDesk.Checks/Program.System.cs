@@ -328,7 +328,7 @@ internal static partial class Program
     private static void CheckWidgetMonthPicker(MainWindow window)
     {
         Control<ComboBox>(window, "WidgetTarget").SelectedIndex = (int)WidgetKind.Calendar;
-        Control<CheckBox>(window, "WidgetLocked").IsChecked = false;
+        Control<CheckBox>(window, "WidgetLocked").IsChecked = true;
         var widget = Application.Current.Windows.OfType<WidgetWindow>().First(item => item.Panel == WidgetPanel.Calendar);
         var label = Control<TextBlock>(window, "CalendarMonthLabel");
         int month = DateTime.Now.Month;
@@ -342,8 +342,8 @@ internal static partial class Program
         Require(label.Text == WidgetCalendar.FormatMonth(new DateOnly(2046, 5, 1), window.Ui), "left arrow moves back one month");
         Click("NextMonth");
         Require(label.Text == WidgetCalendar.FormatMonth(new DateOnly(2046, 6, 1), window.Ui), "right arrow moves forward one month");
-        Click("ThisMonth");
-        Require(label.Text == WidgetCalendar.FormatMonth(DateOnly.FromDateTime(DateTime.Now), window.Ui), "return to this month");
+        Require(!Descendants<Button>(widget).Any(button => Equals(button.ToolTip, window.Ui["ThisMonth"])),
+            "there is no separate current-month row on the widget");
         Console.WriteLine("PASS: separate year and month pickers and header arrows on a real desktop calendar.");
 
         void Pick(string key, Action<MonthPickerWindow> input)
@@ -359,7 +359,7 @@ internal static partial class Program
         void Click(string key)
         {
             var button = Descendants<Button>(widget).Single(item => Equals(item.ToolTip, window.Ui[key]));
-            Require(button.IsVisible, $"the calendar shows {key} when unlocked");
+            Require(button.IsVisible, $"the calendar shows {key} while locked");
             button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         }
     }
@@ -368,13 +368,12 @@ internal static partial class Program
     {
         Control<CheckBox>(window, "ClockVisible").IsChecked = true;
         Control<ComboBox>(window, "WidgetTarget").SelectedIndex = (int)WidgetKind.Clock;
+        Control<CheckBox>(window, "WidgetLocked").IsChecked = true;
         var widget = Application.Current.Windows.OfType<WidgetWindow>().First(item => item.Panel == WidgetPanel.DateClock);
         var shortcut = Descendants<Button>(widget).Single(button => Equals(button.ToolTip, window.Ui["ManageAlarms"]));
         var icon = (System.Windows.Shapes.Path)shortcut.Content;
         var inactive = ((SolidColorBrush)icon.Fill).Color;
-        Require(shortcut.IsVisible && !shortcut.IsHitTestVisible, "the alarm icon is visible while the clock is locked");
-        Control<CheckBox>(window, "WidgetLocked").IsChecked = false;
-        Require(shortcut.IsHitTestVisible, "unlocking the clock enables its alarm shortcut");
+        Require(shortcut.IsVisible && shortcut.IsHitTestVisible, "the alarm shortcut is interactive while the clock is locked");
         window.Dispatcher.BeginInvoke(DispatcherPriority.Background, () =>
         {
             var manager = Application.Current.Windows.OfType<Window>().Single(dialog => dialog.Owner == widget);

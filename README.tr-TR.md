@@ -23,14 +23,14 @@ JPG, JPEG, PNG, BMP ve WebP desteklenir. WebP fotoğrafları açılmıyorsa Wind
 
 ## Masaüstü bileşenlerini ayarlama
 
-v1.2.0’da **Takvim → Yıl ve ay seç** seçeneğini kullanın veya kilidi açılmış takvim bileşeninde yıla ya da aya tıklayın. Oklar bir önceki veya bir sonraki aya gider. **Tarih ve saat → Alarmları yönet** bölümünü kilidi açılmış saat bileşenindeki zil simgesine tıklayarak da açabilirsiniz. Etkin veya ertelenmiş bir alarm olduğunda zil turuncu görünür. WallpaperDesk bildirim alanında çalışırken alarmlar da çalışır. Bildirim penceresinde **Durdur** veya **5 dakika ertele** seçilebilir.
+v1.2.0’da **Takvim → Yıl ve ay seç** seçeneğini kullanın veya takvim bileşeninde yıla ya da aya tıklayın. Oklar bir önceki veya bir sonraki aya gider. **Tarih ve saat → Alarmları yönet** bölümünü saat bileşenindeki zil simgesine tıklayarak da açabilirsiniz. Etkin veya ertelenmiş bir alarm olduğunda zil turuncu görünür. WallpaperDesk bildirim alanında çalışırken alarmlar da çalışır. Bildirim penceresinde **Durdur** veya **5 dakika ertele** seçilebilir.
 
 Tarih, saat ve takvim ilk çalıştırmada kapalıdır. Uygulama yeniden açıldığında görünürlük, görünüm, kilit durumu ve ekranlara göre konumlar geri yüklenir.
 
 - **Tarih ve saat** bölümünde tarih ve saati ayrı ayrı açın. İkisi de açıksa saat üstte, tarih ve haftanın günü altta görünür. Tarih biçimini, 12 veya 24 saat biçimini ve saniyelerin gösterilip gösterilmeyeceğini seçin.
 - **Takvim** bölümünde aylık takvimi açın ve haftanın ilk gününü seçin. Bugünün tarihi vurgulanır. Önceki ve sonraki aylar arasında gezinebilir veya **Bu ay** düğmesiyle geçerli aya dönebilirsiniz.
 - Yazı tipi, metin boyutu, renk, bileşen ölçeği, arka plan ve opaklığı ayarlayın. Renkleri `#RRGGBB` biçiminde girin. Tarih ve saat aynı arka planı, konumu, ölçeği ve kilidi paylaşır. Takvimi ayrı taşıyabilirsiniz.
-- **Konumu kilitle** seçeneğini kapatıp bileşeni istediğiniz ekranda sürükleyin. Konumlar her ekran için ayrı kaydedilir. Geri almak için ekranı seçip **Seçili ekranda varsayılan konuma dön** düğmesine basın. Kilitli bileşen masaüstündeki tıklamaları engellemez.
+- **Konumu kilitle** seçeneğini kapatıp bileşeni istediğiniz ekranda sürükleyin. Konumlar her ekran için ayrı kaydedilir. Geri almak için ekranı seçip **Seçili ekranda varsayılan konuma dön** düğmesine basın. Konum kilitliyken bileşenin düğmeleri çalışır.
 
 ## Dil, tema ve bildirim alanı
 

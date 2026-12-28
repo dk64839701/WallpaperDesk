@@ -116,9 +116,9 @@ internal static partial class Program
             }
             Control<ComboBox>(cover, "WidgetTarget").SelectedIndex = (int)WidgetKind.Clock;
             Control<CheckBox>(cover, "WidgetLocked").IsChecked = true;
-            Require(windows.Where(window => window.Panel == WidgetPanel.DateClock).All(window =>
-                (GetWindowLong(window.Handle, ExtendedStyle) & Transparent) != 0 && HitAtCenter(window) != window.Handle),
-                "the locked combined widget passes clicks on every monitor");
+            Control<ComboBox>(cover, "WidgetTarget").SelectedIndex = (int)WidgetKind.Calendar;
+            Control<CheckBox>(cover, "WidgetLocked").IsChecked = true;
+            CheckLockedWidgetClicks(cover, primaryWindows);
 
             // Let Explorer settle its Show Desktop transition before sending a second chord.
             WaitFor(() => false, TimeSpan.FromMilliseconds(450));
@@ -149,7 +149,7 @@ internal static partial class Program
                 && store.Load().Settings.Widgets.Positions.SequenceEqual(afterDragging.Positions),
                 "changing wallpaper records its source without changing any widget location");
             VerifySelectiveReset(cover, store, displays);
-            Console.WriteLine($"PASS: actual Win+D, drag and hide/show position restore, click-through and dark theme on {displays.Length} detected monitor(s).");
+            Console.WriteLine($"PASS: actual Win+D, drag and hide/show position restore, locked widget clicks and dark theme on {displays.Length} detected monitor(s).");
             return 0;
         }
         finally
@@ -200,6 +200,72 @@ internal static partial class Program
         Require(after.Location(WidgetPanel.Calendar, display.Id) is null
             && after.Positions.SequenceEqual(prior.WithLocation(WidgetPanel.Calendar, display.Id, null).Positions),
             "resetting a selected monitor restores only its selected widget to default");
+    }
+
+    private static void CheckLockedWidgetClicks(MainWindow cover, WidgetWindow[] widgets)
+    {
+        var calendar = widgets.Single(widget => widget.Panel == WidgetPanel.Calendar);
+        var clock = widgets.Single(widget => widget.Panel == WidgetPanel.DateClock);
+        var monthLabel = Control<TextBlock>(cover, "CalendarMonthLabel");
+        var current = DateOnly.FromDateTime(DateTime.Now);
+        var initial = new DateOnly(current.Year, current.Month, 1);
+        Click(calendar, "PreviousMonth");
+        var previous = WidgetCalendar.FormatMonth(initial.AddMonths(-1), cover.Ui);
+        WaitFor(() => monthLabel.Text == previous, TimeSpan.FromSeconds(2));
+        Require(monthLabel.Text == previous, "a real left-arrow click changes the locked calendar");
+        Click(calendar, "NextMonth");
+        WaitFor(() => monthLabel.Text == WidgetCalendar.FormatMonth(initial, cover.Ui), TimeSpan.FromSeconds(2));
+        Require(monthLabel.Text == WidgetCalendar.FormatMonth(initial, cover.Ui), "a real right-arrow click changes the locked calendar");
+        OpenDialog(calendar, "ChooseYear", "ChooseYear");
+        OpenDialog(calendar, "SelectCalendarMonth", "SelectCalendarMonth");
+        OpenDialog(clock, "ManageAlarms", "ManageAlarms");
+        var before = calendar.Bounds;
+        var center = Center(calendar);
+        Require(GetCursorPos(out var original) && SetCursorPos(center.X, center.Y), "position the real cursor on the locked calendar");
+        try
+        {
+            SendInputs([new NativeInput { MouseFlags = 2 }]);
+            WaitFor(() => false, TimeSpan.FromMilliseconds(120));
+            Require(SetCursorPos(center.X + 40, center.Y + 20), "attempt a real drag on the locked calendar");
+            WaitFor(() => false, TimeSpan.FromMilliseconds(150));
+            Require(!calendar.IsDragging && calendar.Bounds.Equals(before), "the locked widget rejects a real drag");
+        }
+        finally
+        {
+            SendInputs([new NativeInput { MouseFlags = 4 }]);
+            SetCursorPos(original.X, original.Y);
+        }
+
+        void OpenDialog(WidgetWindow widget, string buttonKey, string titleKey)
+        {
+            Click(widget, buttonKey);
+            Window? Dialog() => Application.Current.Windows.OfType<Window>()
+                .FirstOrDefault(window => window.Owner == widget && window.Title == cover.Ui[titleKey]);
+            // Process and close the modal window from within its dispatcher loop.
+            bool observed = false;
+            var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(30) };
+            timer.Tick += (_, _) =>
+            {
+                if (Dialog() is not { } dialog)
+                    return;
+                observed = true;
+                dialog.Close();
+            };
+            timer.Start();
+            try { WaitFor(() => observed, TimeSpan.FromSeconds(2)); }
+            finally { timer.Stop(); }
+            Require(observed, $"a real locked-widget click opens {titleKey}");
+        }
+
+        void Click(WidgetWindow widget, string key)
+        {
+            var button = Descendants<Button>(widget).Single(item => Equals(item.ToolTip, cover.Ui[key]));
+            var screen = button.PointToScreen(new Point(button.ActualWidth / 2, button.ActualHeight / 2));
+            var point = new ScreenPoint { X = (int)screen.X, Y = (int)screen.Y };
+            WaitFor(() => WindowFromPoint(point) == widget.Handle, TimeSpan.FromSeconds(2));
+            Require(WindowFromPoint(point) == widget.Handle && SetCursorPos(point.X, point.Y), $"{key} is a real widget click target");
+            SendInputs([new NativeInput { MouseFlags = 2 }, new NativeInput { MouseFlags = 4 }]);
+        }
     }
 
     private static WidgetPoint DragWidget(WidgetWindow widget)
