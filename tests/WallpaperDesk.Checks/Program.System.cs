@@ -275,11 +275,11 @@ internal static partial class Program
         Require(window.IsVisible, "duplicate launch reopens the existing settings window");
         CheckAboutWindow(window);
         CheckLocalizedLayout(window);
-        CheckAlarmManager(window, store);
         Control<CheckBox>(window, "DateVisible").IsChecked = true;
         Require(Application.Current.Windows.OfType<WidgetWindow>().Any(), "setting shows desktop widgets");
         CheckLiveWidgetBackground(window);
         CheckWidgetMonthPicker(window);
+        CheckWidgetAlarm(window, store);
         window.ToggleWidgets();
         Require(!Application.Current.Windows.OfType<WidgetWindow>().Any() && store.Load().Settings.Widgets.ShowDate,
             "global hide preserves individual widget preferences");
@@ -330,33 +330,62 @@ internal static partial class Program
         Control<ComboBox>(window, "WidgetTarget").SelectedIndex = (int)WidgetKind.Calendar;
         Control<CheckBox>(window, "WidgetLocked").IsChecked = false;
         var widget = Application.Current.Windows.OfType<WidgetWindow>().First(item => item.Panel == WidgetPanel.Calendar);
-        var choose = Descendants<Button>(widget).Single(button => Equals(button.ToolTip, window.Ui["ChooseMonth"]));
-        Require(choose.IsVisible, "the unlocked calendar exposes a month picker button");
-        window.Dispatcher.BeginInvoke(DispatcherPriority.Background, () =>
-        {
-            var picker = Application.Current.Windows.OfType<MonthPickerWindow>().Single();
-            Descendants<TextBox>(picker).Single().Text = "2046";
-            Descendants<ComboBox>(picker).Single().SelectedIndex = 5;
-            Descendants<Button>(picker).Single(button => button.IsDefault).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        });
-        choose.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         var label = Control<TextBlock>(window, "CalendarMonthLabel");
+        int month = DateTime.Now.Month;
+        Pick("ChooseYear", picker => Descendants<TextBox>(picker).Single().Text = "2046");
+        Require(label.Text == WidgetCalendar.FormatMonth(new DateOnly(2046, month, 1), window.Ui),
+            "choosing a year preserves the displayed month");
+        Pick("SelectCalendarMonth", picker => Descendants<ComboBox>(picker).Single().SelectedIndex = 5);
         Require(label.Text == WidgetCalendar.FormatMonth(new DateOnly(2046, 6, 1), window.Ui),
-            "picking a month from the desktop updates the settings calendar as well");
-        Console.WriteLine("PASS: direct calendar month navigation from a real desktop widget.");
+            "choosing a month preserves the displayed year");
+        Click("PreviousMonth");
+        Require(label.Text == WidgetCalendar.FormatMonth(new DateOnly(2046, 5, 1), window.Ui), "left arrow moves back one month");
+        Click("NextMonth");
+        Require(label.Text == WidgetCalendar.FormatMonth(new DateOnly(2046, 6, 1), window.Ui), "right arrow moves forward one month");
+        Click("ThisMonth");
+        Require(label.Text == WidgetCalendar.FormatMonth(DateOnly.FromDateTime(DateTime.Now), window.Ui), "return to this month");
+        Console.WriteLine("PASS: separate year and month pickers and header arrows on a real desktop calendar.");
+
+        void Pick(string key, Action<MonthPickerWindow> input)
+        {
+            window.Dispatcher.BeginInvoke(DispatcherPriority.Background, () =>
+            {
+                var picker = Application.Current.Windows.OfType<MonthPickerWindow>().Single();
+                input(picker);
+                Descendants<Button>(picker).Single(button => button.IsDefault).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            });
+            Click(key);
+        }
+        void Click(string key)
+        {
+            var button = Descendants<Button>(widget).Single(item => Equals(item.ToolTip, window.Ui[key]));
+            Require(button.IsVisible, $"the calendar shows {key} when unlocked");
+            button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        }
     }
 
-    private static void CheckAlarmManager(MainWindow window, SettingsStore store)
+    private static void CheckWidgetAlarm(MainWindow window, SettingsStore store)
     {
+        Control<CheckBox>(window, "ClockVisible").IsChecked = true;
+        Control<ComboBox>(window, "WidgetTarget").SelectedIndex = (int)WidgetKind.Clock;
+        var widget = Application.Current.Windows.OfType<WidgetWindow>().First(item => item.Panel == WidgetPanel.DateClock);
+        var shortcut = Descendants<Button>(widget).Single(button => Equals(button.ToolTip, window.Ui["ManageAlarms"]));
+        var icon = (System.Windows.Shapes.Path)shortcut.Content;
+        var inactive = ((SolidColorBrush)icon.Fill).Color;
+        Require(shortcut.IsVisible && !shortcut.IsHitTestVisible, "the alarm icon is visible while the clock is locked");
+        Control<CheckBox>(window, "WidgetLocked").IsChecked = false;
+        Require(shortcut.IsHitTestVisible, "unlocking the clock enables its alarm shortcut");
         window.Dispatcher.BeginInvoke(DispatcherPriority.Background, () =>
         {
-            var manager = Application.Current.Windows.OfType<Window>().Single(dialog => dialog.Owner == window);
+            var manager = Application.Current.Windows.OfType<Window>().Single(dialog => dialog.Owner == widget);
             try
             {
                 Edit("AddAlarm", "Morning");
                 var list = Descendants<ListBox>(manager).Single();
                 Require(list.Items.Count == 2 && store.Load().Settings.Alarms.Any(alarm => alarm.Name == "Morning"),
                     "add a second alarm to the existing list");
+                Require(Equals(shortcut.ToolTip, window.Ui["ManageActiveAlarms"])
+                    && ((SolidColorBrush)icon.Fill).Color != inactive, "an active alarm changes the bell color immediately");
                 list.SelectedIndex = 1;
                 Edit("EditAlarm", "Weekday reminder");
                 Require(store.Load().Settings.Alarms[1] is { Name: "Weekday reminder", Repeat: AlarmRepeat.Weekdays, Volume: 35 },
@@ -368,6 +397,8 @@ internal static partial class Program
                 });
                 Click(manager, "DeleteAlarm");
                 Require(store.Load().Settings.Alarms.Length == 1, "remove only the selected alarm");
+                Require(Equals(shortcut.ToolTip, window.Ui["ManageAlarms"])
+                    && ((SolidColorBrush)icon.Fill).Color == inactive, "removing the last active alarm restores the bell color");
             }
             finally
             {
@@ -389,8 +420,8 @@ internal static partial class Program
             void Click(Window dialog, string key) => Descendants<Button>(dialog)
                 .Single(button => Equals(button.Content, window.Ui[key])).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         });
-        Control<Button>(window, "ManageAlarmsButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        Console.WriteLine("PASS: alarm manager adds, edits, and deletes alarms through the Windows dialog.");
+        shortcut.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Console.WriteLine("PASS: clock alarm shortcut opens the manager and its indicator updates live.");
     }
 
     private static void CheckLiveWidgetBackground(MainWindow window)

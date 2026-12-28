@@ -58,6 +58,7 @@ public partial class MainWindow
     {
         if (!Save(settings with { Alarms = alarms }))
             return false;
+        UpdateWidgetAlarmIndicator();
         RefreshAlarmTimer();
         AlarmListChanged?.Invoke();
         return true;
@@ -115,7 +116,12 @@ public partial class MainWindow
             note.Text = Ui["AlarmAudioUnavailable"];
     }
 
-    private void ManageAlarmsClick(object sender, RoutedEventArgs e)
+    private void UpdateWidgetAlarmIndicator() =>
+        widgets.SetAlarmActive(settings.Alarms.Any(alarm => alarm.Enabled || alarm.SnoozeUntil is not null));
+
+    private void ManageAlarmsClick(object sender, RoutedEventArgs e) => ManageAlarms(this);
+
+    private void ManageAlarms(Window owner)
     {
         var list = new ListBox { MinHeight = 155, MaxHeight = 300 };
         var add = AlarmButton("AddAlarm");
@@ -124,7 +130,7 @@ public partial class MainWindow
         var close = AlarmButton("Close");
         close.IsCancel = true;
         var message = new TextBlock { TextWrapping = TextWrapping.Wrap };
-        var manager = new Window { Owner = this, Title = Ui["ManageAlarms"], Width = 500, SizeToContent = SizeToContent.Height,
+        var manager = new Window { Owner = owner, Title = Ui["ManageAlarms"], Width = 500, SizeToContent = SizeToContent.Height,
             ResizeMode = ResizeMode.NoResize, WindowStartupLocation = WindowStartupLocation.CenterOwner,
             ShowInTaskbar = false, Language = Language,
             Content = new StackPanel { Margin = new Thickness(16), Children =

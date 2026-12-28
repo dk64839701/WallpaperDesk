@@ -4,14 +4,21 @@ using System.Windows.Controls;
 
 namespace WallpaperDesk;
 
+internal enum MonthPickerPart { Both, Year, Month }
+
 internal sealed class MonthPickerWindow : Window
 {
     internal DateOnly Month { get; private set; }
 
-    internal MonthPickerWindow(Window owner, DateOnly current, UiText ui)
+    internal MonthPickerWindow(Window owner, DateOnly current, UiText ui, MonthPickerPart part = MonthPickerPart.Both)
     {
         Owner = owner;
-        Title = ui["ChooseMonth"];
+        Title = ui[part switch
+        {
+            MonthPickerPart.Year => "ChooseYear",
+            MonthPickerPart.Month => "SelectCalendarMonth",
+            _ => "ChooseMonth"
+        }];
         SizeToContent = SizeToContent.Height;
         Width = 330;
         ResizeMode = ResizeMode.NoResize;
@@ -27,8 +34,20 @@ internal sealed class MonthPickerWindow : Window
             Margin = new Thickness(8, 0, 0, 0) };
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right,
             Margin = new Thickness(0, 10, 0, 0), Children = { apply, cancel } };
-        Content = new StackPanel { Margin = new Thickness(16), Children =
-            { new Label { Content = ui["Year"], Target = year }, year, new Label { Content = ui["Month"], Target = month }, month, status, buttons } };
+        var layout = new StackPanel { Margin = new Thickness(16) };
+        if (part != MonthPickerPart.Month)
+        {
+            layout.Children.Add(new Label { Content = ui["Year"], Target = year });
+            layout.Children.Add(year);
+        }
+        if (part != MonthPickerPart.Year)
+        {
+            layout.Children.Add(new Label { Content = ui["Month"], Target = month });
+            layout.Children.Add(month);
+        }
+        layout.Children.Add(status);
+        layout.Children.Add(buttons);
+        Content = layout;
         apply.Click += (_, _) =>
         {
             if (!int.TryParse(year.Text, NumberStyles.None, CultureInfo.InvariantCulture, out int value) || value is < 1 or > 9999)
@@ -40,6 +59,15 @@ internal sealed class MonthPickerWindow : Window
             Month = new DateOnly(value, month.SelectedIndex + 1, 1);
             DialogResult = true;
         };
-        Loaded += (_, _) => { year.Focus(); year.SelectAll(); };
+        Loaded += (_, _) =>
+        {
+            if (part == MonthPickerPart.Month)
+                month.Focus();
+            else
+            {
+                year.Focus();
+                year.SelectAll();
+            }
+        };
     }
 }

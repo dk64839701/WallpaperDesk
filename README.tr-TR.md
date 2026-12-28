@@ -23,7 +23,7 @@ JPG, JPEG, PNG, BMP ve WebP desteklenir. WebP fotoğrafları açılmıyorsa Wind
 
 ## Masaüstü bileşenlerini ayarlama
 
-v1.2.0’da **Takvim → Yıl ve ay seç** seçeneğini veya kilidi açılmış takvim bileşenindeki **…** düğmesini kullanın. Alarm eklemek, düzenlemek, silmek, tekrarını, sesi ve ses düzeyini ayarlamak ve sesi önizlemek için **Tarih ve saat → Alarmları yönet** bölümünü açın. WallpaperDesk bildirim alanında çalışırken alarmlar da çalışır. Bildirim penceresinde **Durdur** veya **5 dakika ertele** seçilebilir.
+v1.2.0’da **Takvim → Yıl ve ay seç** seçeneğini kullanın veya kilidi açılmış takvim bileşeninde yıla ya da aya tıklayın. Oklar bir önceki veya bir sonraki aya gider. **Tarih ve saat → Alarmları yönet** bölümünü kilidi açılmış saat bileşenindeki zil simgesine tıklayarak da açabilirsiniz. Etkin veya ertelenmiş bir alarm olduğunda zil turuncu görünür. WallpaperDesk bildirim alanında çalışırken alarmlar da çalışır. Bildirim penceresinde **Durdur** veya **5 dakika ertele** seçilebilir.
 
 Tarih, saat ve takvim ilk çalıştırmada kapalıdır. Uygulama yeniden açıldığında görünürlük, görünüm, kilit durumu ve ekranlara göre konumlar geri yüklenir.
 

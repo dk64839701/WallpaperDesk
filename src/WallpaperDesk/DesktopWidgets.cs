@@ -12,7 +12,9 @@ internal sealed class DesktopWidgets : IDisposable
     private readonly DispatcherTimer displaySettle = new(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(180) };
     private readonly Dispatcher dispatcher = Dispatcher.CurrentDispatcher;
     private readonly Action<WidgetPanel, string, WidgetLocation> savePosition;
-    private readonly Action<WidgetWindow>? chooseMonth;
+    private readonly Action<WidgetWindow, MonthPickerPart>? chooseMonth;
+    private readonly Action<WidgetWindow>? manageAlarms;
+    private bool alarmActive;
     private readonly WinEvent foregroundChanged;
     private WidgetSettings settings = new();
     private UiText ui = new(AppLanguage.Korean);
@@ -24,10 +26,12 @@ internal sealed class DesktopWidgets : IDisposable
     internal IReadOnlyList<WidgetDisplay> Displays { get; private set; } = [];
     internal event Action? DisplaysChanged;
 
-    internal DesktopWidgets(Action<WidgetPanel, string, WidgetLocation> savePosition, Action<WidgetWindow>? chooseMonth = null)
+    internal DesktopWidgets(Action<WidgetPanel, string, WidgetLocation> savePosition,
+        Action<WidgetWindow, MonthPickerPart>? chooseMonth = null, Action<WidgetWindow>? manageAlarms = null)
     {
         this.savePosition = savePosition;
         this.chooseMonth = chooseMonth;
+        this.manageAlarms = manageAlarms;
         foregroundChanged = ForegroundChanged;
         clock.Tick += (_, _) => RefreshClock();
         shellSettle.Tick += (_, _) =>
@@ -84,9 +88,10 @@ internal sealed class DesktopWidgets : IDisposable
                         window.ApplyAppearance(updated);
                     continue;
                 }
-                window = new WidgetWindow(panel, display, Navigate, chooseMonth);
+                window = new WidgetWindow(panel, display, Navigate, chooseMonth, manageAlarms);
                 window.SetLanguage(ui);
                 window.ApplyAppearance(updated);
+                window.SetAlarmActive(alarmActive);
                 window.PositionCommitted += savePosition;
                 window.DisplayDpiChanged += QueueLayout;
                 window.SizeChanged += (_, _) => QueueLayout();
@@ -117,6 +122,13 @@ internal sealed class DesktopWidgets : IDisposable
                 || previous.ShowDate != updated.ShowDate || previous.Frame(panel) != updated.Frame(panel);
 
     internal DateOnly DisplayedMonth => calendar.DisplayedMonth(DateOnly.FromDateTime(DateTime.Now));
+
+    internal void SetAlarmActive(bool active)
+    {
+        alarmActive = active;
+        foreach (var widget in windows.Values.Where(widget => widget.Panel == WidgetPanel.DateClock))
+            widget.SetAlarmActive(active);
+    }
 
     internal string MonthLabel => WidgetCalendar.FormatMonth(DisplayedMonth, ui);
 

@@ -23,7 +23,7 @@ WallpaperDesk supports JPG, JPEG, PNG, BMP, and WebP. If WebP photos cannot be o
 
 ## Set up desktop widgets
 
-In v1.2.0, open **Calendar → Choose year and month**, or select **…** on the unlocked calendar widget. Use **Date and clock → Manage alarms** to add, edit, and remove alarms, set repeats, choose a sound and volume, and preview it. Alarms also work while WallpaperDesk runs in the tray. The alert offers **Stop** and **Snooze 5 minutes**.
+In v1.2.0, open **Calendar → Choose year and month** or click the year or month on the unlocked calendar widget. The arrows move one month back or forward. Use **Date and clock → Manage alarms** or click the bell on the unlocked clock widget. The bell turns amber when an alarm is enabled or snoozed. Alarms also work while WallpaperDesk runs in the tray. The alert offers **Stop** and **Snooze 5 minutes**.
 
 The date, clock, and calendar start turned off. WallpaperDesk restores visibility, appearance, lock state, and each monitor’s positions when it restarts.
 

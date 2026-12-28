@@ -35,10 +35,11 @@ public partial class MainWindow : Window
         desktop = new DesktopWallpaper(Path.Combine(dataDirectory, "image-cache"));
         this.applyWallpaper = applyWallpaper ?? desktop.Apply;
         this.loginStartup = loginStartup ?? new LoginStartup();
-        widgets = new DesktopWidgets(WidgetPositionCommitted, owner => ChooseCalendarMonth(owner));
+        widgets = new DesktopWidgets(WidgetPositionCommitted, ChooseCalendarMonth, ManageAlarms);
         InitializeComponent();
         var loaded = store.Load();
         settings = loaded.Settings with { Widgets = loaded.Settings.Widgets.EnsureFrame() };
+        UpdateWidgetAlarmIndicator();
         history = new PhotoHistory(settings.LastPhoto);
         ApplyLanguage();
         UpdateControls();

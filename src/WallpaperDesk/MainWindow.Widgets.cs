@@ -281,11 +281,11 @@ public partial class MainWindow
     private void CurrentMonthClick(object sender, RoutedEventArgs e) => widgets.Navigate(0);
     private void NextMonthClick(object sender, RoutedEventArgs e) => widgets.Navigate(1);
 
-    private void ChooseMonthClick(object sender, RoutedEventArgs e) => ChooseCalendarMonth(this);
+    private void ChooseMonthClick(object sender, RoutedEventArgs e) => ChooseCalendarMonth(this, MonthPickerPart.Both);
 
-    private void ChooseCalendarMonth(Window owner)
+    private void ChooseCalendarMonth(Window owner, MonthPickerPart part)
     {
-        var picker = new MonthPickerWindow(owner, widgets.DisplayedMonth, Ui);
+        var picker = new MonthPickerWindow(owner, widgets.DisplayedMonth, Ui, part);
         if (picker.ShowDialog() == true)
             widgets.SelectMonth(picker.Month);
     }

@@ -8,6 +8,9 @@ internal sealed class UiText(AppLanguage language)
     private static readonly Dictionary<string, (string Korean, string English, string Azerbaijani, string Turkish)> Strings = new(StringComparer.Ordinal)
     {
         ["ChooseMonth"] = ("연도 및 월 선택", "Choose year and month", "İli və ayı seç", "Yıl ve ay seç"),
+        ["ChooseYear"] = ("연도 선택", "Choose year", "İli seç", "Yıl seç"),
+        ["SelectCalendarMonth"] = ("월 선택", "Choose month", "Ayı seç", "Ay seç"),
+        ["ManageActiveAlarms"] = ("활성 알람 있음 · 알람 관리", "Active alarms · Manage alarms", "Aktiv zəngli saat var · Zəngli saat ayarları", "Etkin alarm var · Alarmları yönet"),
         ["Year"] = ("연도", "Year", "İl", "Yıl"),
         ["Month"] = ("월", "Month", "Ay", "Ay"),
         ["GoToMonth"] = ("이동", "Go", "Keç", "Git"),

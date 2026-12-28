@@ -23,7 +23,7 @@ JPG, JPEG, PNG, BMP və WebP formatları dəstəklənir. WebP fotoları açılm�
 
 ## İş masası vidcetləri
 
-v1.2.0-da **Təqvim → İli və ayı seç** bölməsini və ya kilidi açılmış təqvim vidcetində **…** düyməsini seçin. Zəngli saat əlavə etmək, dəyişmək, silmək, təkrarlanmanı, səsi və səs səviyyəsini seçib dinləmək üçün **Tarix və saat → Zəngli saat ayarları** bölməsinə keçin. Proqram bildiriş sahəsində işləyərkən də zəng çalır. Bildiriş pəncərəsində **Dayandır** və ya **5 dəqiqə sonra yenidən çal** seçin.
+v1.2.0-da **Təqvim → İli və ayı seç** bölməsinə keçin və ya kilidi açılmış təqvim vidcetində ili və ya ayı seçin. Oxlar əvvəlki və növbəti aya keçir. **Tarix və saat → Zəngli saat ayarları** bölməsini saat vidcetinin kilidi açıq olduqda zəng nişanına klikləməklə də aça bilərsiniz. Aktiv və ya təxirə salınmış zəng olduqda nişan narıncı rəngdə görünür. Proqram bildiriş sahəsində işləyərkən də zəng çalır. Bildiriş pəncərəsində **Dayandır** və ya **5 dəqiqə sonra yenidən çal** seçin.
 
 İlk işə salmada tarix, saat və təqvim söndürülmüş olur. Proqramı yenidən açdıqda görünüş, göstərilmə və kilid ayarları, eləcə də hər monitor üzrə mövqelər bərpa edilir.
 
